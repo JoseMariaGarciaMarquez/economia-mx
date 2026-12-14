@@ -169,7 +169,7 @@ def main(out: Path) -> None:
         ("Crecimiento real (a/a)", f"{ficha['pib_var_aa']:.1f}%", AZUL, per["pib"]),
         ("Inflación (a/a)", f"{ficha['inflacion_aa']:.2f}%", AZUL, per["inflacion"]),
         ("Tasa real", f"{ficha['tasa_real']:+.1f}%", NARANJA, per["tasa"]),
-        ("Desocupación", f"{ficha['desocupacion']:.2f}%", VERDE, per["empleo"]),
+        ("Informalidad laboral", f"{ficha['til1']:.1f}%", NARANJA, per["empleo"]),
         ("Deuda neta / PIB", f"{ficha['deuda_pib']:.1f}%", ROJO, per["deuda_q"]),
         ("RFSP (12m, % PIB)", f"{ficha['rfsp_pib']:.1f}%", ROJO, per["rfsp"]),
         ("Inversión privada (a/a)", f"{ficha['inv_privada_aa']:+.1f}%", AZUL, per["demanda"]),
@@ -202,7 +202,7 @@ def main(out: Path) -> None:
 
     # Pie
     ax.text(0.02, 0.028, "Economía-MX · outputs/lamina_coyuntura.png · SIE Banxico (PIB, INPC, SMG, remesas, "
-            "balanza, reservas, M2, deuda SG193/194/195, RFSP SG589, FBKF SR17500/501), ENOE/OECD (FRED), WDI. "
+            "balanza, reservas, M2, deuda SG193/194/195, RFSP SG589, FBKF SR17500/501), ENOE (INEGI), FRED, WDI. "
             "Derivados propios. No es consejo de inversión.",
             fontsize=8.4, color="#8a99a8")
 

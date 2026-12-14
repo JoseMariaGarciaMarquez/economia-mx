@@ -39,7 +39,11 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
     out["inflacion_sub_aa"] = round(_ult(m["inflacion_sub_aa"]), 2)
     out["tiie28"] = round(_ult(m["tiie28"]), 2)
     out["tasa_real"] = round(_ult(m["tasa_real"]), 2)
-    out["desocupacion"] = round(_ult(m["desocupacion"]), 2)
+    out["desocupacion_sa"] = round(_ult(m["desocupacion"]), 2)        # OCDE/FRED desestacionalizada
+    out["desocupacion"] = round(_ult(m["td_inegi"]), 2)               # oficial INEGI (OIT), original
+    for c in ["td_inegi_12m", "td_inegi_d12", "til1", "til1_12m", "til1_d12", "subocupacion",
+              "subocupacion_12m", "subocupacion_d12", "tcco", "tcco_12m", "tcco_d12", "participacion"]:
+        out[c] = round(_ult(m[c]), 2)
     out["smg_real_var_12m"] = round(_ult((m["smg_real"].pct_change(12) * 100).dropna()), 2)
     out["remuneracion_real_var_12m"] = round(_ult((m["remuneracion_real"].pct_change(12) * 100).dropna()), 2)
     out["m2_real_aa"] = round(_ult(m["m2_real_aa"]), 2)
@@ -79,7 +83,7 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
         "calidad": _per(q["exceso_publico"]),
         "imcp": _per(m["imcp"]), "ifb": _per(m["ifb"]),
         "inflacion": _per(m["inflacion_aa"]), "tasa": _per(m["tasa_real"]),
-        "m2": _per(m["m2_real_aa"]), "empleo": _per(m["desocupacion"]),
+        "m2": _per(m["m2_real_aa"]), "empleo": _per(m["td_inegi"]),
         "smg": _per(m["smg_real"]), "remuneracion": _per(m["remuneracion_real"]),
         "remesas": _per(m["remesas"]), "reservas": _per(m["reservas"]),
         "deuda": _per(m["deuda_externa_mdd"]), "deuda_q": _per(q["deuda_pib"]),
@@ -142,7 +146,11 @@ Precios y dinero
   M2 real (a/a):                {f['m2_real_aa']:.1f} %   [{p['m2']}]
 
 Mercado laboral y salarios
-  Tasa de desocupación:         {f['desocupacion']:.2f} %   [{p['empleo']}]   | SMG real (12m): {f['smg_real_var_12m']:+.1f} %   [{p['smg']}]
+  Desocupación OIT (INEGI):     {f['desocupacion']:.2f} % (prom. 12 m {f['td_inegi_12m']:.2f} %, {f['td_inegi_d12']:+.2f} pp a/a)   [{p['empleo']}]
+  Informalidad laboral (TIL1):  {f['til1']:.1f} % (prom. 12 m {f['til1_12m']:.1f} %, {f['til1_d12']:+.2f} pp a/a)
+  Subocupación:                 {f['subocupacion']:.1f} % (prom. 12 m {f['subocupacion_12m']:.1f} %, {f['subocupacion_d12']:+.2f} pp a/a)
+  Condiciones críticas (TCCO):  {f['tcco']:.1f} % ({f['tcco_d12']:+.2f} pp a/a; sube mecánicamente cuando sube el SMG)
+  SMG real (12m): {f['smg_real_var_12m']:+.1f} %   [{p['smg']}]
   Remuneraciones reales (12m):  {f['remuneracion_real_var_12m']:+.1f} %   [{p['remuneracion']}]
 
 Sector externo

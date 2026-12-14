@@ -46,6 +46,7 @@ def build(lorig: dict[str, pd.DataFrame] | None = None) -> dict[str, pd.DataFram
             "banxico": _leer_raw("banxico.csv"),
             "fred": _leer_raw("fred.csv"),
             "wdi": _leer_raw("wdi_poblacion.csv"),
+            "inegi": _leer_raw("inegi.csv") if (config.DATA_RAW / "inegi.csv").exists() else None,
         }
 
     bx = lorig["banxico"]
@@ -62,6 +63,12 @@ def build(lorig: dict[str, pd.DataFrame] | None = None) -> dict[str, pd.DataFram
     fr = lorig["fred"]
     mo = _pivotar_a(["LRHUTTTTMXM156S"], fr, "M", renombrar={"LRHUTTTTMXM156S": "desocupacion"})
     mensual = mensual.join(mo, how="outer")
+
+    if lorig.get("inegi") is not None:
+        import inegi
+        ren = {sid: m["name"] for sid, m in inegi.SERIES.items()}
+        ine = lorig["inegi"].assign(id=lambda d: d["id"].astype(str))   # ids numéricos → texto
+        mensual = mensual.join(_pivotar_a(list(ren), ine, "M", renombrar=ren), how="outer")
 
     anual_pob = lorig["wdi"].copy()
     anual_pob["periodo"] = anual_pob["fecha"].dt.to_period("Y")

@@ -53,10 +53,17 @@ Empleo; brecha tipo U-6 (+ subocupados) aparte. Fuente: boletines ENOE INEGI 202
 (área `00`, fuente `BIE-BISE`; con `BIE`/`0700` da 400). Observaciones vienen de la más reciente a la
 más antigua. Catálogo: `CL_INDICATOR/{id}`; si un id de una lista no existe, falla toda la consulta.
 IDs ENOE nacional mensual (serie original, desde 2005-01; validados vs boletín: TIL1 oct-26 55.68,
-sep-26 54.29): 444557 PEA · 444558 PNEA · 444559 ocupados · 444560 desocupados · 444602 participación ·
+sep-26 54.29): 444557–444560 son ESTRUCTURA en % (PEA+PNEA=100), NO niveles · 444602 participación ·
 444603 TD · 444604 TOPD1 · 444605 TPRG · 444606 asalariados · 444607 subocupación · 444608 TCCO ·
 444609 TOSI1 · 444610 TIL1. (444611–19 = urbano; 444665+/444719+ parecen por sexo.)
-FALTA: id de **PNEA disponible** (no está en 444000–444900).
+FALTA: id de **PNEA disponible**: el usuario la ubicó en BISE (Demografía y Sociedad > Empleo y
+Ocupación, "Población no económicamente activa disponible - 15 años y más", número de personas,
+act. 2025-11-26 → trimestral) pero falta el número de indicador. Ampliada con proporciones:
+(td·part + d·(100−part)) / (part + d·(100−part)), d = disponibles/PNEA.
+
+**Empleo en el monitor (hecho):** `src/inegi.py` + paso [4/4] de descarga; semáforo Empleo = peor de
+informalidad Δ12m, subocupación Δ12m, TD 12m y remuneraciones reales → VIGILAR (TIL1 55.7 %, +0.29 pp).
+TCCO +4.8 pp a/a se muestra pero NO entra (sube mecánicamente con el SMG). Lámina: KPI Informalidad.
 
 **Próximo:** (0) revisión del usuario del monitor; (0b) empleo ampliado con INEGI; (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
 carencias — también sirve para B; (2) diseño B (panel estado×año); (3) ¿meter el mapa de

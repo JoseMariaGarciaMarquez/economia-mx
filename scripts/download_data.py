@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import config
 import external
+import inegi
 from banxico import fetch_series, token_o_error
 from datetime import date
 
@@ -46,6 +47,15 @@ def main(refresh: bool = False) -> None:
         print(f"      -> {len(df):,} observaciones en {out_wd.name}")
     else:
         print(f"[3/3] WDI: usa caché {out_wd.name}")
+
+    out_in = config.DATA_RAW / "inegi.csv"
+    if refresh or not out_in.exists():
+        print(f"[4/4] INEGI ENOE: {len(inegi.SERIES)} series")
+        df = inegi.fetch(list(inegi.SERIES), inegi.token())
+        df.to_csv(out_in, index=False)
+        print(f"      -> {len(df):,} observaciones en {out_in.name}")
+    else:
+        print(f"[4/4] INEGI: usa caché {out_in.name}")
 
 
 if __name__ == "__main__":

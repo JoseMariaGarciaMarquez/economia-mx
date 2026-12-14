@@ -93,7 +93,15 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
         "tasa_real": _serie(m["tasa_real"], "Tasa real", "%"),
         "tipo_cambio": _serie(m["tipo_cambio"], "Tipo de cambio", "MXN por USD"),
         # empleo
-        "desocupacion": _serie(m["desocupacion"], "Tasa de desocupación", "%"),
+        "desocupacion": _serie(m["desocupacion"], "Desocupación (OCDE, desestacionalizada)", "%"),
+        "td_inegi": _serie(m["td_inegi"], "Mensual", "%"),
+        "td_inegi_12m": _serie(m["td_inegi_12m"], "Promedio 12 meses", "%"),
+        "til1": _serie(m["til1"], "Mensual", "% de ocupados"),
+        "til1_12m": _serie(m["til1_12m"], "Promedio 12 meses", "% de ocupados"),
+        "subocupacion": _serie(m["subocupacion"], "Mensual", "% de ocupados"),
+        "subocupacion_12m": _serie(m["subocupacion_12m"], "Promedio 12 meses", "% de ocupados"),
+        "tcco": _serie(m["tcco"], "Mensual", "% de ocupados"),
+        "tcco_12m": _serie(m["tcco_12m"], "Promedio 12 meses", "% de ocupados"),
         "smg_real": _serie(pct12(m["smg_real"]), "Salario mínimo real (a/a)", "%"),
         "remuneracion_real": _serie(pct12(m["remuneracion_real"]), "Remuneraciones reales (a/a)", "%"),
         # fiscal
@@ -146,8 +154,18 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
             _g("Tipo de cambio", ["tipo_cambio"], unidad="MXN por USD"),
         ],
         "empleo": [
-            _g("Tasa de desocupación (ENOE)", ["desocupacion"], unidad="%",
-               nota="Baja por diseño en México: quien trabaja en la informalidad cuenta como ocupado."),
+            _g("Informalidad laboral (TIL1)", ["til1", "til1_12m"], unidad="% de ocupados",
+               nota="Ocupados sin seguridad social o en unidades económicas no registradas. Más de la mitad "
+                    "de quienes trabajan en México. Fuente: ENOE, INEGI (serie original)."),
+            _g("Desocupación oficial (OIT)", ["td_inegi", "td_inegi_12m"], unidad="% de la PEA",
+               nota="Definición OIT, igual a la de otros países, pero NO comparable en significado: sin seguro "
+                    "de desempleo, quien pierde el trabajo pasa a la informalidad o deja de buscar. La "
+                    "desocupación ampliada (+ disponibles que no buscan, ~10 %) se agregará al tener la serie."),
+            _g("Subocupación", ["subocupacion", "subocupacion_12m"], unidad="% de ocupados",
+               nota="Ocupados que necesitan y pueden trabajar más horas de las que su trabajo les permite."),
+            _g("Condiciones críticas de ocupación (TCCO)", ["tcco", "tcco_12m"], unidad="% de ocupados",
+               nota="Ojo: incluye a quien gana menos de un salario mínimo; cuando el mínimo sube mucho, la TCCO "
+                    "sube mecánicamente aunque nadie gane menos. No entra al semáforo."),
             _g("Salarios reales", ["remuneracion_real", "smg_real"], unidad="% a/a",
                referencia=[dict(valor=0, etiqueta="")]),
         ],

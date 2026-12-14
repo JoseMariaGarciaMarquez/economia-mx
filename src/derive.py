@@ -116,6 +116,13 @@ def derive(datos: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     q["inv_privada_aa"] = _var_aa(q["fbkf_privada"], 4)
     q["inv_publica_aa"] = _var_aa(q["fbkf_publica"], 4)
 
+    # ---- Mercado laboral (ENOE/INEGI, serie original mensual): promedios de 12 meses para quitar
+    # estacionalidad sin desestacionalizar; cambio = prom. 12 m vs prom. de los 12 m previos.
+    for c in ["td_inegi", "til1", "subocupacion", "tcco"]:
+        if c in m:
+            m[f"{c}_12m"] = m[c].rolling(12, min_periods=12).mean()
+            m[f"{c}_d12"] = m[f"{c}_12m"] - m[f"{c}_12m"].shift(12)
+
     # Brecha de producción (desviación % respecto a tendencia central de 12 trimestres).
     # En los extremos la ventana se acorta (min 7 obs.); los últimos 6 trimestres
     # NO tienen datos futuros para la tendencia => brecha PROVISIONAL (se revisa al llegar datos).

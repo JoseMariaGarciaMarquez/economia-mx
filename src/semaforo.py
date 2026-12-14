@@ -69,18 +69,28 @@ def temas(f: dict[str, Any]) -> list[dict[str, Any]]:
          "alerta: a más de 1.5 pp"],
         "inflacion"))
 
-    # Empleo y salarios
-    d, smg, rem = f["desocupacion"], f["smg_real_var_12m"], f["remuneracion_real_var_12m"]
+    # Empleo: cantidad Y calidad (la desocupación OIT sola engaña en México)
+    d, rem, smg = f["td_inegi_12m"], f["remuneracion_real_var_12m"], f["smg_real_var_12m"]
+    til, dtil, dsub = f["til1"], f["til1_d12"], f["subocupacion_d12"]
+    def _cambio(x: float) -> str:
+        return "bien" if x <= 0 else "vigilar" if x <= 0.5 else "alerta"
     e_d = "bien" if d <= 3.5 else "vigilar" if d <= 4.5 else "alerta"
-    e_s = "bien" if rem > 0 else "vigilar" if rem > -2 else "alerta"
+    e_r = "bien" if rem > 0 else "vigilar" if rem > -2 else "alerta"
     out.append(_tema(
-        "empleo", "Empleo y salarios", _peor(e_d, e_s), f"{d:.2f}%", "Desocupación", p["empleo"],
-        f"Desocupación {d:.1f}%; remuneraciones reales {rem:+.1f}% y salario mínimo real {smg:+.1f}%.",
-        ["desocupación — bien ≤ 3.5 %, vigilar ≤ 4.5 %, alerta > 4.5 %",
-         "remuneraciones reales 12 m — bien > 0 %, vigilar > −2 %, alerta ≤ −2 %",
-         "estado = el peor de los dos",
-         "ojo: la desocupación es baja en México por la informalidad; no mide calidad del empleo"],
-        "desocupacion"))
+        "empleo", "Empleo", _peor(e_d, e_r, _cambio(dtil), _cambio(dsub)), f"{til:.1f}%",
+        "Informalidad laboral", p["empleo"],
+        f"Informalidad {til:.1f}% de los ocupados ({dtil:+.2f} pp en un año, prom. 12 m); subocupación "
+        f"{f['subocupacion']:.1f}% ({dsub:+.2f} pp); desocupación oficial {f['desocupacion']:.1f}%. "
+        f"Remuneraciones reales {rem:+.1f}%.",
+        ["informalidad (prom. 12 m vs 12 m previos) — bien ≤ 0 pp · vigilar ≤ +0.5 pp · alerta > +0.5 pp",
+         "subocupación — mismos umbrales",
+         "desocupación OIT (prom. 12 m) — bien ≤ 3.5 % · vigilar ≤ 4.5 % · alerta > 4.5 %",
+         "remuneraciones reales 12 m — bien > 0 % · vigilar > −2 % · alerta ≤ −2 %",
+         "estado = el peor de los cuatro",
+         "la desocupación OIT es baja en México porque sin seguro de desempleo la gente pasa a la "
+         "informalidad o deja de buscar: no se compara con la de países como Japón",
+         "condiciones críticas (TCCO) no entra: sube mecánicamente cuando sube el salario mínimo"],
+        "til1"))
 
     # Finanzas públicas
     rfsp, deuda, dr = f["rfsp_pib"], f["deuda_pib"], f["deuda_real_aa"]
