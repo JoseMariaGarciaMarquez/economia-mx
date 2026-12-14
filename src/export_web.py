@@ -216,7 +216,7 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
     return dict(
         meta=dict(emitido=date.today().isoformat(), corte_pib=ficha["q_ult"],
                   fuentes="Banxico (SIE), INEGI vía Banxico, OECD/ENOE (FRED), Banco Mundial (WDI); "
-                          "índice territorial de desiertos-bancarios (CNBV/CONAPO 2020)"),
+                          "índice territorial de desiertos-bancarios (CNBV/CONAPO 2020); límites estatales de Natural Earth"),
         veredicto=semaforo.veredicto(ts), temas=ts, series=S, graficas=G, territorio=territorio,
     )
 
