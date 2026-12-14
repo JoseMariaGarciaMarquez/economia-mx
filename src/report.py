@@ -314,6 +314,57 @@ def grafica_territorio(estado: pd.DataFrame, path: Path) -> None:
     fig.tight_layout(); fig.savefig(path, dpi=140); plt.close(fig)
 
 
+def grafica_exposicion_mapa(est: pd.DataFrame, canales: dict, path: Path) -> None:
+    """Estado × canal: impacto = z del choque · alcance (σ). Divergente: azul favorable, rojo adverso."""
+    from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+    claves = list(canales)
+    df = est[[f"imp_{k}" for k in claves] + ["imp_total"]]
+    cmap = LinearSegmentedColormap.from_list("div", [AZUL, "#e9ecef", COLROJO])
+    vmax = float(df.abs().max().max()) or 1.0
+    fig, ax = plt.subplots(figsize=(9, 10.5), dpi=140)
+    ax.imshow(df.values, cmap=cmap, norm=TwoSlopeNorm(0, -vmax, vmax), aspect="auto")
+    for i in range(df.shape[0]):
+        for j in range(df.shape[1]):
+            v = df.iat[i, j]
+            ax.text(j, i, f"{v:+.2f}", ha="center", va="center", fontsize=7,
+                    color="white" if abs(v) > 0.55 * vmax else "#1c2733")
+    cols = [f"{canales[k]['canal'].nombre}\nz = {canales[k]['z']:+.2f}" for k in claves] + ["Neto\n(suma)"]
+    ax.set_xticks(range(len(cols))); ax.set_xticklabels(cols, fontsize=8)
+    ax.xaxis.tick_top()
+    ax.set_yticks(range(len(df))); ax.set_yticklabels(df.index, fontsize=7.5)
+    ax.axvline(len(claves) - 0.5, color="white", lw=3)
+    ax.tick_params(length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_title("Impacto territorial del choque de hoy, por canal (σ = z · alcance)\n"
+                 "rojo = adverso · azul = favorable · estados ordenados por impacto neto",
+                 fontsize=10.5, pad=34)
+    fig.tight_layout(); fig.savefig(path, dpi=140); plt.close(fig)
+
+
+def grafica_exposicion_canales(ch: pd.DataFrame, canales: dict, path: Path) -> None:
+    """Múltiplos pequeños: historia del choque de cada canal con su nivel neutral."""
+    fig, axs = plt.subplots(2, 2, figsize=(9, 5.8), dpi=140)
+    for ax, (k, v) in zip(axs.flat, canales.items()):
+        c = v["canal"]
+        s = _ts(ch[k].loc["2005":].dropna())
+        ax.axhline(c.neutral, color=GRIS, lw=0.9, ls="--")
+        ax.plot(s.index, s.values, color=AZUL, lw=1.4)
+        ax.plot(s.index[-1], s.values[-1], "o", ms=6, color=COLROJO if v["z"] > 0.25
+                else AZUL if v["z"] < -0.25 else GRIS, mec="white", mew=1.5, zorder=4)
+        ax.annotate(f"{s.values[-1]:+.1f}", (s.index[-1], s.values[-1]), xytext=(6, 0),
+                    textcoords="offset points", va="center", fontsize=8, color="#1c2733")
+        ax.set_title(f"{c.nombre} ({c.unidad})", fontsize=9.5)
+        ax.text(0.01, 0.97, f"z = {v['z']:+.2f} · alcance medio nacional {v['alcance_medio']:.2f}",
+                transform=ax.transAxes, fontsize=7.5, color=GRIS, va="top")
+        ax.yaxis.grid(True, alpha=0.2); _sombra(ax); _fecha_eta(ax)
+        ax.set_xlim(s.index[0], s.index[-1] + pd.Timedelta(days=700))
+        ax.tick_params(labelsize=7.5)
+    fig.suptitle("Choques nacionales por canal, 2005–hoy (línea punteada = neutral)", fontsize=11,
+                 fontweight="bold")
+    fig.tight_layout(); fig.savefig(path, dpi=140); plt.close(fig)
+
+
 def _img64(path: Path) -> str:
     return base64.b64encode(path.read_bytes()).decode()
 
@@ -321,7 +372,8 @@ def _img64(path: Path) -> str:
 def hacer_dashboard(texto: str, fase: str, charts: list[tuple[str, str]],
                     correlaciones_df: pd.DataFrame | None,
                     ficha: dict[str, float | str],
-                    territorio_txt: str | None = None) -> None:
+                    territorio_txt: str | None = None,
+                    exposicion: tuple[str, list[Path]] | None = None) -> None:
     tarjetas = "\n".join(
         f'<div class="t"><img src="data:image/png;base64,{_img64(c)}" alt="{t}"/></div>'
         for c, t in charts)
@@ -370,6 +422,7 @@ def hacer_dashboard(texto: str, fase: str, charts: list[tuple[str, str]],
 <h2>Salud general</h2>
 <pre>{texto}</pre>
 {'' if territorio_txt is None else f'<h2>Geografía de la coyuntura</h2><pre>{territorio_txt}</pre>'}
+{'' if exposicion is None else '<h2>Exposición territorial por canal</h2><pre>' + exposicion[0] + '</pre>' + ''.join(f'<div class="t"><img src="data:image/png;base64,{_img64(c)}" alt="Exposición territorial"/></div>' for c in exposicion[1])}
 <h2>Gráficas</h2>
 {tarjetas}
 {corr_html}

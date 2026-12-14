@@ -17,6 +17,7 @@ import analyze
 import build
 import config
 import derive
+import exposicion
 import report
 import territorio
 from scripts.download_data import main as download_main
@@ -66,7 +67,7 @@ def main(refresh: bool = False) -> None:
         charts.append((ruta, titulo))
         print(f"     {nom}")
 
-    print("6/7  Gráficas de correlaciones y territorio...")
+    print("6/7  Gráficas de correlaciones, territorio y exposición...")
     report.grafica_correlaciones(corr, config.OUT_CHARTS / "correlaciones.png")
     charts.append((config.OUT_CHARTS / "correlaciones.png", "Correlaciones"))
 
@@ -77,8 +78,18 @@ def main(refresh: bool = False) -> None:
     report.grafica_territorio(estado, config.OUT_CHARTS / "territorio.png")
     txt_geo = territorio.cruce_coyuntura(resumen_geo, ficha)
 
+    print("     exposicion_mapa.png, exposicion_canales.png")
+    expo = exposicion.resumen(m, geo)
+    txt_expo = exposicion.texto(expo)
+    rutas_expo = [config.OUT_CHARTS / "exposicion_mapa.png", config.OUT_CHARTS / "exposicion_canales.png"]
+    report.grafica_exposicion_mapa(expo["estatal"], expo["canales"], rutas_expo[0])
+    report.grafica_exposicion_canales(expo["choques"], expo["canales"], rutas_expo[1])
+    expo["estatal"].round(4).to_csv(config.OUT_CHARTS.parent / "exposicion_estatal.csv")
+    print(txt_expo)
+
     print("7/7  Dashboard HTML...")
-    report.hacer_dashboard(texto, fase, charts, corr, ficha, territorio_txt=txt_geo)
+    report.hacer_dashboard(texto, fase, charts, corr, ficha, territorio_txt=txt_geo,
+                          exposicion=(txt_expo, rutas_expo))
     print(f"  Dashboard: {config.OUT_REPORT}")
     print("Pipeline completo.")
 
