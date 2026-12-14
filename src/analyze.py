@@ -58,6 +58,10 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
     out["deuda_real_aa"] = round(_ult(m["deuda_real_aa"]), 2)
     out["rfsp_pib"] = round(_ult(q["rfsp_pib"]), 2)
     out["rfsp_ttm_mdp"] = round(_ult(m["rfsp_ttm"]), 0)
+    for c in ["cont_publica", "cont_privada", "cont_externa", "cont_resto", "peso_publico",
+              "demanda_publica_aa", "demanda_privada_aa", "cont_publica_4t", "cont_privada_4t",
+              "exceso_publico", "exceso_publico_trim", "pib_demanda_aa"]:
+        out[c] = round(_ult(q[c]), 2)
     out["inv_privada_aa"] = round(_ult(q["inv_privada_aa"]), 2)
     out["inv_publica_aa"] = round(_ult(q["inv_publica_aa"]), 2)
     out["inv_publica_share"] = round(_ult(q["inv_publica_share"]), 2)
@@ -72,6 +76,7 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
     per = {
         "pib": _per(q["pib_var_aa_ds"]),
         "demanda": _per(q["inv_privada_aa"]),
+        "calidad": _per(q["exceso_publico"]),
         "imcp": _per(m["imcp"]), "ifb": _per(m["ifb"]),
         "inflacion": _per(m["inflacion_aa"]), "tasa": _per(m["tasa_real"]),
         "m2": _per(m["m2_real_aa"]), "empleo": _per(m["desocupacion"]),
@@ -126,7 +131,10 @@ Crecimiento y actividad
   Inversión privada/pública:    {f['inv_privada_aa']:+.1f} % / {f['inv_publica_aa']:+.1f} % (a/a) | pública = {f['inv_publica_share']:.1f} % de la FBCF   [{p['demanda']}]
   Contribuciones al PIB (pp):   consumo privado {f['cont_cons_priv']:+.1f} ·
     gobierno {f['cont_cons_gob']:+.1f} · inversión {f['cont_fbc']:+.1f} · exportaciones {f['cont_exportaciones_dem']:+.1f} ·
-    importaciones {f['cont_importaciones_dem']:+.1f} (suma ≈ crecimiento del PIB)   [{p['demanda']}]
+    importaciones {-f['cont_importaciones_dem']:+.1f} (restan; suma ≈ crecimiento del PIB)   [{p['demanda']}]
+  Calidad del crecimiento:      demanda pública {f['demanda_publica_aa']:+.1f} % vs privada interna {f['demanda_privada_aa']:+.1f} % (a/a)   [{p['calidad']}]
+    aportes (pp): público {f['cont_publica']:+.1f} · privado interno {f['cont_privada']:+.1f} · externo neto {f['cont_externa']:+.1f} · resto {f['cont_resto']:+.1f}
+    exceso público vs su peso ({f['peso_publico']:.0f} % de la demanda interna): trimestre {f['exceso_publico_trim']:+.2f} pp · prom. 4 trim. {f['exceso_publico']:+.2f} pp
 
 Precios y dinero
   Inflación INPC (a/a):         {f['inflacion_aa']:.2f} %   | subyacente: {f['inflacion_sub_aa']:.2f} %   [{p['inflacion']}]

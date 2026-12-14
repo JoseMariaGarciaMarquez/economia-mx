@@ -18,8 +18,15 @@ export interface Referencia {
 
 export type TipoGrafica = 'linea' | 'barras' | 'barras_apiladas' | 'area_apilada'
 
+export interface Banda {
+  desde: string
+  hasta: string
+  estado: Estado
+}
+
 export interface GraficaSpec {
   titulo: string
+  bandas?: Banda[]
   series: string[]
   tipo: TipoGrafica
   nota: string

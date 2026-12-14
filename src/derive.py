@@ -88,6 +88,29 @@ def derive(datos: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     q["rfsp_pib"] = rfsp_q / q["pib_corriente"] * 100
 
     # Inversión: composición pública/privada y su dinámica (constantes base 2018)
+    # ---- Calidad del crecimiento: ¿quién empuja la demanda? (contribuciones a/a, pp) ----
+    # pública = consumo de gobierno + inversión pública; privada interna = consumo + inversión privada;
+    # externa neta = exportaciones − importaciones; resto = inventarios + discrepancia estadística.
+    base = q["pib_demanda"].shift(4)
+    delta = lambda c: q[c] - q[c].shift(4)  # noqa: E731
+    q["cont_publica"] = (delta("cons_gob") + delta("fbkf_publica")) / base * 100
+    q["cont_privada"] = (delta("cons_priv") + delta("fbkf_privada")) / base * 100
+    q["cont_externa"] = (delta("exportaciones_dem") - delta("importaciones_dem")) / base * 100
+    q["pib_demanda_aa"] = (q["pib_demanda"] / base - 1) * 100
+    q["cont_resto"] = q["pib_demanda_aa"] - q["cont_publica"] - q["cont_privada"] - q["cont_externa"]
+    publica = q["cons_gob"] + q["fbkf_publica"]
+    privada = q["cons_priv"] + q["fbkf_privada"]
+    q["peso_publico"] = publica / (publica + privada) * 100        # % de la demanda interna final
+    q["demanda_publica_aa"] = _var_aa(publica, 4)
+    q["demanda_privada_aa"] = _var_aa(privada, 4)
+    # Exceso público: lo que aporta el sector público por encima de su peso en la demanda interna
+    # (promedio móvil de 4 trimestres para no reaccionar al ruido de un solo trimestre).
+    interna4 = (q["cont_publica"] + q["cont_privada"]).rolling(4).mean()
+    q["cont_publica_4t"] = q["cont_publica"].rolling(4).mean()
+    q["cont_privada_4t"] = q["cont_privada"].rolling(4).mean()
+    q["exceso_publico"] = q["cont_publica_4t"] - q["peso_publico"] / 100 * interna4
+    q["exceso_publico_trim"] = q["cont_publica"] - q["peso_publico"] / 100 * (q["cont_publica"] + q["cont_privada"])
+
     q["inv_privada_share"] = q["fbkf_privada"] / q["fbc"] * 100
     q["inv_publica_share"] = q["fbkf_publica"] / q["fbc"] * 100
     q["inv_privada_aa"] = _var_aa(q["fbkf_privada"], 4)

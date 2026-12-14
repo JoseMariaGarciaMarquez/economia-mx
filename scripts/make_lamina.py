@@ -28,6 +28,7 @@ import build
 import config
 import derive
 import report
+import semaforo
 
 AZUL = report.AZUL
 GRIS = report.GRIS
@@ -109,6 +110,8 @@ def _bullets(f: dict) -> list[str]:
     fondo = ("bienestar estancado" if f["pib_pc_var"] < 0.5 else "bienestar al alza")
     out.append(f"• Actividad: PIB {f['pib_var_aa']:+.1f}% a/a en {p['pib']}, pero {p['anual']} cerró con "
                f"PIB {f['pib_var_anual']:+.2f}% y per cápita {f['pib_pc_var']:+.2f}%: {fondo}.")
+    e_cal, motivo = semaforo.calidad(f)
+    out.append(f"• Calidad del crecimiento ({p['calidad']}, {e_cal}): {motivo}")
     # Precios y postura monetaria
     rango = "dentro" if 2 <= f["inflacion_aa"] <= 4 else "fuera"
     postura = ("restrictiva" if f["tasa_real"] > 1.5 else "laxa" if f["tasa_real"] < 0.5 else "neutral")
@@ -131,8 +134,7 @@ def _bullets(f: dict) -> list[str]:
     # Externo y laboral
     holgura = "holgado" if f["meses_reservas"] >= 3 else "ajustado"
     out.append(f"• Externo {holgura}: reservas {f['meses_reservas']:.1f} meses de importación; remesas 12m "
-               f"{f['remesas_12m'] / 1000:,.1f} mil mdd. Laboral: desocupación {f['desocupacion']:.2f}%, "
-               f"SMG real {f['smg_real_var_12m']:+.1f}%.")
+               f"{f['remesas_12m'] / 1000:,.1f} mil mdd.")
     return out
 
 

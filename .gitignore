@@ -1,4 +1,5 @@
 .banxico.token
+.inegi.token
 __pycache__/
 *.pyc
 data/raw/*.csv

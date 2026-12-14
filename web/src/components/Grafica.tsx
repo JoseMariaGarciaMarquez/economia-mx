@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import Chart from './Chart'
 import { datos } from '../datos'
 import { fecha, num } from '../formato'
-import { REJILLA, SERIE, TEXTO, TEXTO_2 } from '../paleta'
+import { ESTADO, REJILLA, SERIE, TEXTO, TEXTO_2 } from '../paleta'
 import { useStore, type Rango } from '../store'
 import type { GraficaSpec, Punto, Serie } from '../types'
 
@@ -43,24 +43,38 @@ export function opcionesGrafica(spec: GraficaSpec, rango: Rango) {
       emphasis: { focus: 'series' as const },
       ...(apilar ? { stack: 'total' } : {}),
     }
-    const extra =
-      i === 0 && spec.referencia.length
-        ? {
-            markLine: {
-              silent: true, symbol: 'none',
-              lineStyle: { color: TEXTO_2, type: 'dashed' as const, width: 1 },
-              label: { color: TEXTO_2, fontSize: 11, position: 'insideEndTop' as const },
-              data: spec.referencia.filter((r) => r.valor !== undefined)
-                .map((r) => ({ yAxis: r.valor, label: { formatter: r.etiqueta } })),
-            },
-            markArea: {
-              silent: true, itemStyle: { color: 'rgba(10,172,35,0.07)' },
-              label: { color: TEXTO_2, fontSize: 11, position: 'insideTopLeft' as const },
-              data: spec.referencia.filter((r) => r.desde !== undefined)
-                .map((r) => [{ yAxis: r.desde, name: r.etiqueta }, { yAxis: r.hasta }]),
-            },
-          }
-        : {}
+    // Solo la primera serie lleva las marcas (referencias horizontales y bandas de estado)
+    const lineas = i === 0 ? spec.referencia.filter((r) => r.valor !== undefined) : []
+    const rangosY = i === 0 ? spec.referencia.filter((r) => r.desde !== undefined) : []
+    const bandas = i === 0 ? (spec.bandas ?? []).filter((b) => b.hasta >= desde) : []
+    const extra = {
+      ...(lineas.length ? {
+        markLine: {
+          silent: true, symbol: 'none',
+          lineStyle: { color: TEXTO_2, type: 'dashed' as const, width: 1 },
+          label: { color: TEXTO_2, fontSize: 11, position: 'insideEndTop' as const },
+          data: lineas.map((r) => ({ yAxis: r.valor, label: { formatter: r.etiqueta } })),
+        },
+      } : {}),
+      ...(rangosY.length || bandas.length ? {
+        markArea: {
+          silent: true,
+          label: { color: TEXTO_2, fontSize: 11, position: 'insideTopLeft' as const },
+          data: [
+            ...rangosY.map((r) => [
+              { yAxis: r.desde, name: r.etiqueta, itemStyle: { color: 'rgba(10,172,35,0.07)' } },
+              { yAxis: r.hasta },
+            ]),
+            // Bandas en el eje x: periodos que una regla marcó vigilar/alerta
+            ...bandas.map((b) => [
+              { xAxis: b.desde < desde ? desde : b.desde,
+                itemStyle: { color: ESTADO[b.estado].color, opacity: 0.12 } },
+              { xAxis: b.hasta },
+            ]),
+          ],
+        },
+      } : {}),
+    }
     if (barras) return { ...base, ...extra, type: 'bar' as const, barMaxWidth: 14 }
     return {
       ...base, ...extra, type: 'line' as const, showSymbol: false, symbolSize: 8,

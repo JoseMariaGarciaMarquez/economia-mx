@@ -34,9 +34,25 @@ def _serie(s: pd.Series, nombre: str, unidad: str) -> dict[str, Any]:
 
 
 def _g(titulo: str, series: list[str], tipo: str = "linea", nota: str = "",
-       referencia: list[dict[str, Any]] | None = None, unidad: str = "") -> dict[str, Any]:
+       referencia: list[dict[str, Any]] | None = None, unidad: str = "",
+       bandas: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     return dict(titulo=titulo, series=series, tipo=tipo, nota=nota,
-                referencia=referencia or [], unidad=unidad)
+                referencia=referencia or [], unidad=unidad, bandas=bandas or [])
+
+
+def _bandas_calidad(q: pd.DataFrame) -> list[dict[str, Any]]:
+    """Tramos históricos en que la regla de calidad marcó vigilar/alerta (para sombrear)."""
+    cols = ["demanda_publica_aa", "demanda_privada_aa", "exceso_publico", "exceso_publico_trim",
+            "cont_privada_4t"]
+    est = pd.Series({p: semaforo.calidad(r.to_dict())[0] for p, r in q[cols].dropna().iterrows()})
+    out: list[dict[str, Any]] = []
+    for p, e in est.items():
+        ini, fin = p.start_time.strftime("%Y-%m-%d"), p.end_time.strftime("%Y-%m-%d")
+        if out and out[-1]["estado"] == e and out[-1]["_ult"] == p - 1:
+            out[-1].update(hasta=fin, _ult=p)
+        else:
+            out.append(dict(desde=ini, hasta=fin, estado=e, _ult=p))
+    return [{k: v for k, v in b.items() if k != "_ult"} for b in out if b["estado"] != "bien"]
 
 
 def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
@@ -62,6 +78,13 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
         "cont_exportaciones_dem": _serie(q["cont_exportaciones_dem"], "Exportaciones", "pp"),
         "cont_importaciones_dem": _serie(-q["cont_importaciones_dem"], "Importaciones (restan)", "pp"),
         "inv_privada": _serie(q["inv_privada_aa"], "Inversión privada (a/a)", "%"),
+        "cont_privada": _serie(q["cont_privada"], "Demanda privada interna", "pp"),
+        "cont_publica": _serie(q["cont_publica"], "Gasto público", "pp"),
+        "cont_externa": _serie(q["cont_externa"], "Sector externo neto", "pp"),
+        "cont_resto": _serie(q["cont_resto"], "Inventarios y discrepancia", "pp"),
+        "demanda_privada": _serie(q["demanda_privada_aa"], "Demanda privada interna (a/a)", "%"),
+        "demanda_publica": _serie(q["demanda_publica_aa"], "Gasto público: consumo + inversión (a/a)", "%"),
+        "exceso_publico": _serie(q["exceso_publico"], "Exceso público (prom. 4 trim.)", "pp"),
         "inv_publica": _serie(q["inv_publica_aa"], "Inversión pública (a/a)", "%"),
         # precios
         "inflacion": _serie(m["inflacion_aa"], "Inflación general", "%"),
@@ -96,11 +119,22 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
             _g("Crecimiento real y brecha de producción", ["pib_var", "brecha", "brecha_prov"],
                nota="La brecha compara el PIB con su tendencia; el tramo punteado es provisional "
                     "(fin de muestra, se revisa al llegar datos).", unidad="%"),
-            _g("¿Qué empuja al PIB? Contribuciones al crecimiento",
-               ["cont_cons_priv", "cont_cons_gob", "cont_fbc", "cont_exportaciones_dem",
-                "cont_importaciones_dem"], tipo="barras_apiladas", unidad="pp",
-               nota="Puntos porcentuales de crecimiento a/a aportados por cada componente; las importaciones "
-                    "restan. La suma ≈ crecimiento del PIB (la diferencia son inventarios y discrepancia)."),
+            _g("¿Quién empuja el crecimiento?",
+               ["cont_privada", "cont_publica", "cont_externa", "cont_resto"],
+               tipo="barras_apiladas", unidad="pp",
+               nota="Aporte al crecimiento a/a de la demanda: privada interna (consumo + inversión privada), "
+                    "gasto público (consumo de gobierno + inversión pública), externo neto (exportaciones − "
+                    "importaciones) y resto (inventarios y discrepancia, muy ruidoso). Suma = crecimiento."),
+            _g("Gasto público vs demanda privada", ["demanda_privada", "demanda_publica"], unidad="% a/a",
+               referencia=[dict(valor=0, etiqueta="")],
+               nota="Crecimiento sano: lo encabeza la demanda privada. Si el gasto público crece mucho más "
+                    "rápido, el crecimiento depende del déficit."),
+            _g("Exceso público: ¿el gobierno aporta más de lo que pesa?", ["exceso_publico"], unidad="pp",
+               referencia=[dict(valor=0.25, etiqueta="vigilar"), dict(valor=0.5, etiqueta="alerta")],
+               bandas=_bandas_calidad(q),
+               nota="Aporte público al crecimiento menos el que le tocaría por su peso (~14 % de la demanda "
+                    "interna), promedio de 4 trimestres. Sombreado: periodos en que la regla de calidad marcó "
+                    "vigilar (ámbar) o alerta (rojo), incluida la contracción de la demanda privada."),
             _g("Inversión privada vs pública", ["inv_privada", "inv_publica"], unidad="%"),
         ],
         "precios": [

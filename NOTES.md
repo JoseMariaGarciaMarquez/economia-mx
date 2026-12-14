@@ -28,7 +28,23 @@ Verificación visual: `google-chrome-stable --headless=new --screenshot=... --wi
 --virtual-time-budget=4000 "file://.../dist/index.html#<tema>"` y leer el PNG. El viejo
 `coyuntura_mex.html` sigue generándose (¿retirarlo?).
 
-**Próximo:** (0) revisión del usuario del monitor; (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
+**Calidad del crecimiento (misma sesión, idea del usuario):** el PIB empujado por gasto público no es
+sano. `derive`: aportes a/a pública (consumo gob + inversión pública) / privada interna / externa neta /
+resto; `exceso_publico` = aporte público − peso (~14 %) × aporte interno (prom. 4 trim.; también
+trimestral). `semaforo.calidad`: alerta si demanda privada se contrae (4t) o exceso4 > 0.5; vigilar si
+exceso4 > 0.25 o (exceso trim > 0.25 y gasto público > 2× privado). Crecimiento = peor(nivel, calidad)
+→ hoy VIGILAR (2026Q2: gasto público +5.3 % vs privada +2.2 %; pero 4t exceso −0.26 por recorte 2025).
+Backtest 2006–2026 sensato: alerta 2008-10, 2020-21, 2024Q3-25Q3; vigilar en años electorales 2006,
+2018, 2024 (2012 no). Monitor: 2 gráficas nuevas + bandas históricas sombreadas.
+
+**Empleo (pendiente, requiere token INEGI BIE del usuario → `.inegi.token`):** la desocupación
+OIT (2.6 %) no sirve sola en México (sin seguro de desempleo → informalidad/desaliento). Plan: capas
+lado a lado — desocupación, brecha laboral tipo U-6 (desocupados + disponibles + subocupados),
+informalidad TIL1, IMSS asegurados (formal privado), empleo público (ENOE). Crítica a Lacalle
+discutida: correcto que la TD sola engaña; incorrecto que sea maquillaje (ENOE/OIT desde 2005) y
+que los informales sean "desempleados".
+
+**Próximo:** (0) revisión del usuario del monitor; (0b) empleo ampliado con INEGI; (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
 carencias — también sirve para B; (2) diseño B (panel estado×año); (3) ¿meter el mapa de
 exposición en la lámina?
 

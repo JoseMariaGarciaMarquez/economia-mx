@@ -20,18 +20,43 @@ def _tema(clave: str, nombre: str, estado: str, valor: str, etiqueta: str, corte
                 corte=corte, frase=frase, reglas=reglas, serie=serie)
 
 
+def calidad(f: dict[str, Any]) -> tuple[str, str]:
+    """¿El crecimiento lo empuja la demanda privada o el gasto público? Devuelve (estado, motivo)."""
+    pub, priv = f["demanda_publica_aa"], f["demanda_privada_aa"]
+    ex4, ext = f["exceso_publico"], f["exceso_publico_trim"]
+    base = f"gasto público {pub:+.1f}% vs demanda privada {priv:+.1f}% a/a"
+    if f["cont_privada_4t"] < 0:
+        return "alerta", f"la demanda privada interna se contrae (4 trim.); {base}."
+    if ex4 > 0.5:
+        return "alerta", f"el gasto público sostiene el crecimiento (exceso {ex4:+.2f} pp, 4 trim.); {base}."
+    if ex4 > 0.25:
+        return "vigilar", f"el gasto público aporta más que su peso (exceso {ex4:+.2f} pp, 4 trim.); {base}."
+    if ext > 0.25 and pub > 2 * max(priv, 0):
+        return "vigilar", (f"en el último trimestre el gasto público empuja de más (exceso {ext:+.2f} pp); "
+                           f"{base}.")
+    return "bien", f"lo empuja la demanda privada; {base}."
+
+
 def temas(f: dict[str, Any]) -> list[dict[str, Any]]:
     p = f["per"]
     out = []
 
-    # Crecimiento
+    # Crecimiento = peor de (nivel del PIB, calidad: ¿lo empuja el sector privado o el gasto público?)
     g = f["pib_var_aa"]
-    est = "bien" if g >= 2 else "vigilar" if g >= 0 else "alerta"
+    e_nivel = "bien" if g >= 2 else "vigilar" if g >= 0 else "alerta"
+    e_cal, motivo = calidad(f)
     out.append(_tema(
-        "crecimiento", "Crecimiento", est, f"{g:+.1f}%", "PIB real a/a", p["pib"],
-        f"La economía {'crece' if g > 0 else 'se contrae'} {abs(g):.1f}% anual"
-        f"{'; brecha provisional ' + format(f['brecha'], '+.1f') + '%' if f['brecha_prov'] else ''}.",
-        ["bien: PIB real ≥ 2 % a/a", "vigilar: entre 0 y 2 %", "alerta: < 0 % (contracción)"],
+        "crecimiento", "Crecimiento", _peor(e_nivel, e_cal), f"{g:+.1f}%", "PIB real a/a", p["pib"],
+        f"La economía {'crece' if g > 0 else 'se contrae'} {abs(g):.1f}% anual. Calidad "
+        f"({p['calidad']}): {motivo}",
+        ["nivel — bien: PIB real ≥ 2 % a/a · vigilar: 0–2 % · alerta: < 0 %",
+         "calidad — alerta: la demanda privada interna se contrae (prom. 4 trim.) o el sector público "
+         "aporta > 0.5 pp por encima de su peso (prom. 4 trim.)",
+         "calidad — vigilar: exceso público > 0.25 pp (prom. 4 trim.), o en el último trimestre "
+         "exceso > 0.25 pp con gasto público creciendo a más del doble que el privado",
+         "estado = el peor de nivel y calidad",
+         "exceso público = aporte público al crecimiento − (su peso en la demanda interna × aporte "
+         "interno total); público = consumo de gobierno + inversión pública"],
         "pib_var"))
 
     # Precios
