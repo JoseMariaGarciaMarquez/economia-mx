@@ -43,6 +43,10 @@ lado a lado — desocupación, brecha laboral tipo U-6 (desocupados + disponible
 informalidad TIL1, IMSS asegurados (formal privado), empleo público (ENOE). Crítica a Lacalle
 discutida: correcto que la TD sola engaña; incorrecto que sea maquillaje (ENOE/OIT desde 2005) y
 que los informales sean "desempleados".
+**Verificado:** el 10.3 % de Lacalle = (desocupados + PNEA disponible) / (PEA + disponible), ENOE
+2025 (T1 1.5+5.3 → 10.3 %; T2 10.1 %; T4 1.6+5.3 / 61.3+5.3 → 10.4 %). Equivale a U-5, NO incluye
+informales (con ellos sería >55 %). Usar esta "desocupación ampliada" como métrica del semáforo de
+Empleo; brecha tipo U-6 (+ subocupados) aparte. Fuente: boletines ENOE INEGI 2025.
 
 **Próximo:** (0) revisión del usuario del monitor; (0b) empleo ampliado con INEGI; (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
 carencias — también sirve para B; (2) diseño B (panel estado×año); (3) ¿meter el mapa de
