@@ -5,3 +5,6 @@ data/raw/*.csv
 data/processed/*.csv
 outputs/
 .ipynb_checkpoints/
+web/node_modules/
+web/dist/
+web/src/data.json

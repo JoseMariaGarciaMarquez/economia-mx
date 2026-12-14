@@ -99,3 +99,16 @@ Impacto estatal = z · alcance ponderado por población. Salidas: `charts/exposi
 (estado × canal), `charts/exposicion_canales.png` (historia de cada choque), sección en el
 dashboard y `outputs/exposicion_estatal.csv`. Limitación: IIF/IAF/IUF se correlacionan ~0.97,
 así que el mapa es casi unidimensional (inclusión ↔ marginación).
+
+## Monitor interactivo (`web/`, `outputs/monitor.html`)
+
+Responde primero **¿cómo va la economía?**: veredicto + 6 temas con semáforo (✓ bien / ! vigilar /
+✕ alerta) cuyas reglas están en `src/semaforo.py` y se muestran en "¿Por qué este semáforo?".
+Cada tema abre sus gráficas interactivas (tooltip, zoom, periodo 5 a / 10 a / todo); pestaña
+Territorio con el diseño A por canal.
+
+- Datos: `src/export_web.py` → `web/src/data.json` (lo llama `main.py`).
+- Front: React 18 + TS + Vite 5 + Tailwind 3 + Zustand + ECharts 5, compilado a **un solo HTML**
+  (`vite-plugin-singlefile`) que abre con doble clic. `main.py` lo compila y copia a
+  `outputs/monitor.html` si existe `web/node_modules` (primera vez: `cd web && npm install`).
+- Desarrollo: `cd web && npm run dev`.

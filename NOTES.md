@@ -21,7 +21,14 @@ INPC nov, demanda/inversión pública-privada solo a 2026Q2 — rezago del SIE),
 BC, BCS); inflación +0.9 pp sobre meta y remesas reales −11.3 % (USD +1.9 %, pero súper peso +
 inflación) pegan a los excluidos (Oaxaca, Chiapas, Guerrero). Tasa real ≈ neutral.
 
-**Próximo:** (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
+**Monitor interactivo (misma sesión):** `web/` React+TS+ECharts → `outputs/monitor.html` (un solo
+HTML, abre con doble clic). Portada = veredicto + 6 semáforos (`src/semaforo.py`, reglas explícitas);
+pestañas por tema y Territorio. Elegido por el usuario sobre Rust/Streamlit; local por ahora.
+Verificación visual: `google-chrome-stable --headless=new --screenshot=... --window-size=1400,1800
+--virtual-time-budget=4000 "file://.../dist/index.html#<tema>"` y leer el PNG. El viejo
+`coyuntura_mex.html` sigue generándose (¿retirarlo?).
+
+**Próximo:** (0) revisión del usuario del monitor; (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
 carencias — también sirve para B; (2) diseño B (panel estado×año); (3) ¿meter el mapa de
 exposición en la lámina?
 

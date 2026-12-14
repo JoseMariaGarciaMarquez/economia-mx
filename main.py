@@ -7,6 +7,8 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -18,6 +20,7 @@ import build
 import config
 import derive
 import exposicion
+import export_web
 import report
 import territorio
 from scripts.download_data import main as download_main
@@ -91,7 +94,24 @@ def main(refresh: bool = False) -> None:
     report.hacer_dashboard(texto, fase, charts, corr, ficha, territorio_txt=txt_geo,
                           exposicion=(txt_expo, rutas_expo))
     print(f"  Dashboard: {config.OUT_REPORT}")
+    print(f"  Datos web: {export_web.exportar(datos, ficha, expo)}")
+    construir_web()
     print("Pipeline completo.")
+
+
+def construir_web() -> None:
+    """Compila el dashboard interactivo (web/) en un solo HTML: outputs/monitor.html."""
+    web = Path(__file__).resolve().parent / "web"
+    if not (web / "node_modules").exists() or shutil.which("npm") is None:
+        print("  (web/ sin dependencias: corre `npm install` en web/ para generar monitor.html)")
+        return
+    r = subprocess.run(["npm", "run", "build"], cwd=web, capture_output=True, text=True)
+    if r.returncode != 0:
+        print("  ERROR al compilar web/:\n" + r.stdout[-2000:] + r.stderr[-2000:])
+        return
+    destino = config.OUT_REPORT.parent / "monitor.html"
+    shutil.copy(web / "dist" / "index.html", destino)
+    print(f"  Monitor interactivo: {destino}")
 
 
 if __name__ == "__main__":
