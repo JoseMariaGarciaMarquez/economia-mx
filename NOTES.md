@@ -2,6 +2,8 @@
 
 ## Estado (2026-12-14): datos 2026Q3, correcciones y diseño A — RETOMAR AQUÍ
 
+- **Territorio con mapa (2026-12-14):** coroplético de los 32 estados (ECharts `map`, zoom con rueda) + toggle Ranking (barra ordenada) + top-3 presión/alivio. Geometría `web/src/mexico.json` (97 KB, versionada) generada por `scripts/geo_estados.py` desde Natural Earth 1:10m (dominio público), `coverage_simplify` 0.02°. Deep link `?canal=remesas#territorio`. Color neutral gris en |impacto| ≤ 0.05.
+
 **Hecho:** `git init` (3 commits), datos refrescados (`python main.py --refresh`; PIB a 2026Q3,
 INPC nov, demanda/inversión pública-privada solo a 2026Q2 — rezago del SIE), y:
 - **Bug años incompletos** (derive): los agregados anuales metían 2026 parcial como año
