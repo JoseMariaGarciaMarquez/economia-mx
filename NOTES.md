@@ -48,6 +48,16 @@ que los informales sean "desempleados".
 informales (con ellos sería >55 %). Usar esta "desocupación ampliada" como métrica del semáforo de
 Empleo; brecha tipo U-6 (+ subocupados) aparte. Fuente: boletines ENOE INEGI 2025.
 
+**API INEGI (token en `.inegi.token`, funciona):** URL
+`.../app/api/indicadores/desarrolladores/jsonxml/INDICATOR/{ids}/es/00/false/BIE-BISE/2.0/{token}?type=json`
+(área `00`, fuente `BIE-BISE`; con `BIE`/`0700` da 400). Observaciones vienen de la más reciente a la
+más antigua. Catálogo: `CL_INDICATOR/{id}`; si un id de una lista no existe, falla toda la consulta.
+IDs ENOE nacional mensual (serie original, desde 2005-01; validados vs boletín: TIL1 oct-26 55.68,
+sep-26 54.29): 444557 PEA · 444558 PNEA · 444559 ocupados · 444560 desocupados · 444602 participación ·
+444603 TD · 444604 TOPD1 · 444605 TPRG · 444606 asalariados · 444607 subocupación · 444608 TCCO ·
+444609 TOSI1 · 444610 TIL1. (444611–19 = urbano; 444665+/444719+ parecen por sexo.)
+FALTA: id de **PNEA disponible** (no está en 444000–444900).
+
 **Próximo:** (0) revisión del usuario del monitor; (0b) empleo ampliado con INEGI; (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
 carencias — también sirve para B; (2) diseño B (panel estado×año); (3) ¿meter el mapa de
 exposición en la lámina?
