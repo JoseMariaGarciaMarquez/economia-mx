@@ -1,5 +1,32 @@
 # economía-mx — Notas
 
+## Estado (2026-12-14): datos 2026Q3, correcciones y diseño A — RETOMAR AQUÍ
+
+**Hecho:** `git init` (3 commits), datos refrescados (`python main.py --refresh`; PIB a 2026Q3,
+INPC nov, demanda/inversión pública-privada solo a 2026Q2 — rezago del SIE), y:
+- **Bug años incompletos** (derive): los agregados anuales metían 2026 parcial como año
+  cerrado → "PIB per cápita +0.12 %" de la lámina era falso. Ahora `_por_anio` exige 4 trim./12
+  meses. Dato real 2025: PIB +0.66 %, **per cápita −0.16 %**.
+- **Bug brecha**: media centrada de 12 trim. = NaN en los últimos 6 → la "brecha actual" era de
+  2025Q2. Ahora ventana parcial (min 7) + `brecha_provisional` (línea punteada). Hoy +2.1 % prov.
+- Cada indicador lleva su **fecha de corte** (`ficha["per"]`) en resumen, tarjetas y lámina.
+- Lámina: cabecera, KPIs con corte, signo de tasa real, viñetas condicionadas al dato, criterios
+  de fase auditables. Contador de pasos 1/7..7/7.
+- **Diseño A** (`src/exposicion.py`): z del choque nacional (z>0 adverso, σ 2005–hoy) × alcance
+  municipal (inflación↔1−IIF, SMG↔IUF, remesas↔carencias [proxy], tasa↔IAF; tasa neutral 2.7 %).
+  Salidas: `charts/exposicion_mapa.png`, `charts/exposicion_canales.png`, sección en dashboard,
+  `outputs/exposicion_estatal.csv`.
+
+**Lectura dic-2026:** SMG real +8.9 % (favorable fuerte) domina y llega a los incluidos (CDMX,
+BC, BCS); inflación +0.9 pp sobre meta y remesas reales −11.3 % (USD +1.9 %, pero súper peso +
+inflación) pegan a los excluidos (Oaxaca, Chiapas, Guerrero). Tasa real ≈ neutral.
+
+**Próximo:** (1) remesas por entidad federativa (SIE Banxico) para reemplazar el proxy de
+carencias — también sirve para B; (2) diseño B (panel estado×año); (3) ¿meter el mapa de
+exposición en la lámina?
+
+**Nota:** el modelo SÍ puede ver PNG con Read — revisar la lámina visualmente, no por píxeles.
+
 ## Estado (2026-09-21)
 
 Panel 1990–hoy de coyuntura macro de México, reproducible. Pipeline verde.
@@ -92,13 +119,11 @@ no fusionar temporalmente. Los diseños válidos son:
 - **C. Anclaje temporal de la foto** — enmarcar el corte 2020 en su coyuntura
   (recesión COVID, shock 2022-23, SMG real récord). Framing.
 
-**Decisión pendiente del usuario (próxima sesión):** cuál construir (A/B/C). Además:
+**Decidido 2026-12-14:** A (hecho); B después. Además:
 ampliar el dashboard con el diseño elegido. También pendiente: el usuario debe verificar
-visualmente `lamina_coyuntura.png` (yo no puedo previsualizar imágenes).
+visualmente `lamina_coyuntura.png` (hecho 2026-12-14).
 
 ## Ojo / deuda técnica
-- `report.hacer_dashboard` marca "6/6" antes de generar las últimas gráficas (cosmético).
-- No hay `git init` ni commit inicial en economia-mx (~.banxico.token quedará ignorado).
 - Índice copiado de `desiertos-bancarios` (fuente única: ese repo; sync manual).
 - El endpoint de búsqueda del SIE devuelve error de WAF ("Ha tecleado un carácter no
   válido…"); las series se descubren/ojean sondeando IDs con `/series/{ids}/datos/...`

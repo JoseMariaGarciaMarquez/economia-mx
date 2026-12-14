@@ -82,3 +82,20 @@ transversal: IIF/IAF/IUF 0–100, `icarencias`, clúster GISTAR). Salidas en el 
   Gini por estado, municipios en punto caliente.
 - Bloque "Geografía de la coyuntura" en `coyuntura_mex.html` + gráfica
   `outputs/charts/territorio.png`.
+## Exposición territorial por canal (diseño A, `src/exposicion.py`)
+
+El índice territorial es una foto (2020), no una serie: no se fusiona en el tiempo. Define
+cuánto **alcanza** a cada municipio el choque nacional de hoy (índice relativo 0–1):
+
+| Canal | Choque nacional (mensual) | Alcance municipal |
+|---|---|---|
+| Inflación | inflación a/a − meta 3 % | 1 − IIF/100 (sin cobertura financiera) |
+| Salario mínimo | SMG real, var. 12 m | IUF/100 (empleo formal) |
+| Remesas | remesas reales en MXN (12 m), var. a/a | icarencias/100 (proxy de dependencia) |
+| Crédito / tasa | tasa real − 2.7 % (neutral) | IAF/100 (acceso a banca) |
+
+z = choque estandarizado contra su historia 2005–hoy, orientado (z > 0 = adverso).
+Impacto estatal = z · alcance ponderado por población. Salidas: `charts/exposicion_mapa.png`
+(estado × canal), `charts/exposicion_canales.png` (historia de cada choque), sección en el
+dashboard y `outputs/exposicion_estatal.csv`. Limitación: IIF/IAF/IUF se correlacionan ~0.97,
+así que el mapa es casi unidimensional (inclusión ↔ marginación).
