@@ -9,6 +9,20 @@ def _ult(x: pd.Series) -> pd.Series:
     return float(v.iloc[-1]) if len(v) else float("nan")
 
 
+_MESES = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+
+
+def _per(x: pd.Series) -> str:
+    """Etiqueta del último periodo con dato: '2026Q3', 'nov 2026' o '2025'."""
+    v = x.dropna()
+    if not len(v):
+        return "s/d"
+    p = v.index[-1]
+    if getattr(p, "freqstr", "").startswith("M"):
+        return f"{_MESES[p.month - 1]} {p.year}"
+    return str(p)
+
+
 def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
     m, q, a = datos["monthly"], datos["quarterly"], datos["annual"]
     out: dict[str, float | str] = {}
@@ -16,6 +30,7 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
     out["q_ult"] = str(q["pib_var_aa_ds"].dropna().index[-1])
     out["pib_var_aa"] = round(_ult(q["pib_var_aa_ds"]), 2)
     out["brecha"] = round(_ult(q["brecha"]), 2)
+    out["brecha_prov"] = bool(q["brecha_provisional"].loc[q["brecha"].dropna().index[-1]])
     out["consumo_var_aa"] = round(_ult((m["imcp"].pct_change(12) * 100).dropna()), 2)
     out["inversion_var_aa"] = round(_ult((m["ifb"].pct_change(12) * 100).dropna()), 2)
     for c in ["cont_cons_priv", "cont_cons_gob", "cont_fbc", "cont_exportaciones_dem", "cont_importaciones_dem"]:
@@ -51,6 +66,21 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
 
     pib_pc = a["pib_percapita"].dropna()
     out["pib_percapita"] = round(_ult(pib_pc), 0)
+    out["pib_pc_var"] = round(_ult(pib_pc.pct_change() * 100), 2)
+
+    # Corte de cada bloque: las fuentes publican con rezagos distintos.
+    per = {
+        "pib": _per(q["pib_var_aa_ds"]),
+        "demanda": _per(q["inv_privada_aa"]),
+        "imcp": _per(m["imcp"]), "ifb": _per(m["ifb"]),
+        "inflacion": _per(m["inflacion_aa"]), "tasa": _per(m["tasa_real"]),
+        "m2": _per(m["m2_real_aa"]), "empleo": _per(m["desocupacion"]),
+        "smg": _per(m["smg_real"]), "remuneracion": _per(m["remuneracion_real"]),
+        "remesas": _per(m["remesas"]), "reservas": _per(m["reservas"]),
+        "deuda": _per(m["deuda_externa_mdd"]), "deuda_q": _per(q["deuda_pib"]),
+        "rfsp": _per(q["rfsp_pib"]), "anual": _per(a["pib_percapita"]),
+    }
+    out["per"] = per
     out["pib_var_anual"] = round(_ult(a["pib_var"]), 2)
     out["deuda_pib_anual"] = round(_ult(a["deuda_pib_anual"]), 2)
     out["inflacion_dic"] = round(_ult(a["inflacion_dic"]), 2)
@@ -86,40 +116,41 @@ def estancamiento(f: dict[str, float | str]) -> bool:
 
 
 def texto_resumen(f: dict[str, float | str], fase: str) -> str:
+    p = f["per"]
     t = f"""== Coyuntura de la economía mexicana ==
-Último trimestre medido: {f['q_ult']}
+Último trimestre medido: {f['q_ult']}   (cada línea indica su corte entre [ ])
 
 Crecimiento y actividad
-  PIB real (desest., a/a):      {f['pib_var_aa']:.2f} %   | brecha vs tendencia: {f['brecha']:+.1f} %
-  Consumo privado (a/a):        {f['consumo_var_aa']:.1f} %   | Inversión fija (a/a): {f['inversion_var_aa']:.1f} %
-  Inversión privada/pública:    {f['inv_privada_aa']:+.1f} % / {f['inv_publica_aa']:+.1f} % (a/a) | pública = {f['inv_publica_share']:.1f} % de la FBCF
-  Contribuciones al PIB (pp, último trim.):  consumo privado {f['cont_cons_priv']:+.1f} ·
+  PIB real (desest., a/a):      {f['pib_var_aa']:.2f} %   | brecha vs tendencia: {f['brecha']:+.1f} %{' (provisional)' if f['brecha_prov'] else ''}   [{p['pib']}]
+  Consumo privado (a/a):        {f['consumo_var_aa']:.1f} %   | Inversión fija (a/a): {f['inversion_var_aa']:.1f} %   [{p['imcp']}]
+  Inversión privada/pública:    {f['inv_privada_aa']:+.1f} % / {f['inv_publica_aa']:+.1f} % (a/a) | pública = {f['inv_publica_share']:.1f} % de la FBCF   [{p['demanda']}]
+  Contribuciones al PIB (pp):   consumo privado {f['cont_cons_priv']:+.1f} ·
     gobierno {f['cont_cons_gob']:+.1f} · inversión {f['cont_fbc']:+.1f} · exportaciones {f['cont_exportaciones_dem']:+.1f} ·
-    importaciones {f['cont_importaciones_dem']:+.1f} (suma ≈ crecimiento del PIB)
+    importaciones {f['cont_importaciones_dem']:+.1f} (suma ≈ crecimiento del PIB)   [{p['demanda']}]
 
 Precios y dinero
-  Inflación INPC (a/a):         {f['inflacion_aa']:.2f} %   | subyacente: {f['inflacion_sub_aa']:.2f} %
-  TIIE 28d:                     {f['tiie28']:.2f} %   | tasa real (TIIE − infl. pasada): {f['tasa_real']:.2f} %
-  M2 real (a/a):                {f['m2_real_aa']:.1f} %
+  Inflación INPC (a/a):         {f['inflacion_aa']:.2f} %   | subyacente: {f['inflacion_sub_aa']:.2f} %   [{p['inflacion']}]
+  TIIE 28d:                     {f['tiie28']:.2f} %   | tasa real (TIIE − infl. pasada): {f['tasa_real']:.2f} %   [{p['tasa']}]
+  M2 real (a/a):                {f['m2_real_aa']:.1f} %   [{p['m2']}]
 
 Mercado laboral y salarios
-  Tasa de desocupación:         {f['desocupacion']:.2f} %   | SMG real (12m): {f['smg_real_var_12m']:+.1f} %
-  Remuneraciones reales (12m):  {f['remuneracion_real_var_12m']:+.1f} %
+  Tasa de desocupación:         {f['desocupacion']:.2f} %   [{p['empleo']}]   | SMG real (12m): {f['smg_real_var_12m']:+.1f} %   [{p['smg']}]
+  Remuneraciones reales (12m):  {f['remuneracion_real_var_12m']:+.1f} %   [{p['remuneracion']}]
 
 Sector externo
-  Remesas (últimos 12m, mdd):   {f['remesas_12m']:,.0f}   | balanza mercancías (12m, mdd): {f['balanza_12m']:,.0f}
-  Reservas internacionales:     {f['reservas_mdd']:,.0f} mdd  = {f['meses_reservas']:.1f} meses de importación
+  Remesas (últimos 12m, mdd):   {f['remesas_12m']:,.0f}   | balanza mercancías (12m, mdd): {f['balanza_12m']:,.0f}   [{p['remesas']}]
+  Reservas internacionales:     {f['reservas_mdd']:,.0f} mdd  = {f['meses_reservas']:.1f} meses de importación   [{p['reservas']}]
 
 Finanzas públicas
-  Deuda neta SPF/PIB (trim.):   {f['deuda_pib']:.1f} %   | anual promedio: {f['deuda_pib_anual']:.1f} %
+  Deuda neta SPF/PIB (trim.):   {f['deuda_pib']:.1f} %   [{p['deuda_q']}]   | anual promedio: {f['deuda_pib_anual']:.1f} %   [{p['anual']}]
     interna/PIB: {f['deuda_interna_pib']:.1f} %   | externa/PIB: {f['deuda_externa_pib']:.1f} %
-  Deuda externa neta:           {f['deuda_externa_mdd']:,.0f} mdd   ({f['deuda_ext_share_pct']:.1f} % del acervo)
-  Crecimiento real del acervo:  {f['deuda_real_aa']:+.1f} % (12m, deflactado con INPC)
-  RFSP (12m, % PIB):            {f['rfsp_pib']:.1f} %   | requerimientos 12m: {f['rfsp_ttm_mdp']/1000:,.1f} miles de MDP
+  Deuda externa neta:           {f['deuda_externa_mdd']:,.0f} mdd   ({f['deuda_ext_share_pct']:.1f} % del acervo)   [{p['deuda']}]
+  Crecimiento real del acervo:  {f['deuda_real_aa']:+.1f} % (12m, deflactado con INPC)   [{p['deuda']}]
+  RFSP (12m, % PIB):            {f['rfsp_pib']:.1f} %   | requerimientos 12m: {f['rfsp_ttm_mdp']/1000:,.1f} miles de MDP   [{p['rfsp']}]
     (RFSP = déficit a financiar; positivo = endeudamiento del sector público)
 
-Bienestar
-  PIB per cápita real (anual):  {f['pib_percapita']:,.0f} MXN  | crecimiento PIB anual: {f['pib_var_anual']:.2f} %
+Bienestar (último año completo: {p['anual']})
+  PIB per cápita real:          {f['pib_percapita']:,.0f} MXN ({f['pib_pc_var']:+.2f} %)  | crecimiento PIB anual: {f['pib_var_anual']:.2f} %
   Inflación dic-dic:            {f['inflacion_dic']:.2f} %
 
 Fase del ciclo (lectura austriaca-lite)

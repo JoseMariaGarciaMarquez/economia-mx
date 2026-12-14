@@ -63,10 +63,19 @@ def grafica_pib_nivel(q: pd.DataFrame, path: Path) -> None:
 
 def grafica_pib_var(q: pd.DataFrame, path: Path) -> None:
     s = _ts(q["pib_var_aa_ds"].dropna())
-    b = _ts(q["brecha"].dropna())
+    bq = q[["brecha", "brecha_provisional"]].dropna(subset=["brecha"])
+    b = _ts(bq["brecha"])
+    prov = bq["brecha_provisional"].astype(bool).values
     fig, ax = plt.subplots(figsize=(9, 4.6), dpi=140)
     ax.bar(s.index, s.values, width=100, color=AZUL_SUAVE, label="Crecimiento real a/a (%)", zorder=2)
-    ax.plot(b.index, b.values, color=NARANJA, lw=1.4, label="Brecha vs tendencia (%)", zorder=3)
+    firme = ~prov
+    if prov.any():  # une el tramo provisional con el último punto firme
+        firme_idx = max(i for i, f in enumerate(firme) if f) if firme.any() else 0
+        tramo = b.iloc[firme_idx:]
+        ax.plot(tramo.index, tramo.values, color=NARANJA, lw=1.4, ls="--", zorder=3,
+                label="Brecha, provisional (fin de muestra)")
+    ax.plot(b.index[firme], b.values[firme], color=NARANJA, lw=1.4,
+            label="Brecha vs tendencia (%)", zorder=3)
     ax.axhline(0, color=GRIS, lw=0.8)
     ax.set_title("Crecimiento real y brecha de producción (desestacionalizado)")
     ax.yaxis.grid(True, alpha=0.2); _sombra(ax); _fecha_eta(ax)
@@ -383,10 +392,18 @@ def _tarjetas(f: dict[str, float | str]) -> dict[str, str]:
         "smg_real_var_12m": "SMG real (12m)", "pib_percapita": "PIB per cápita",
         "deuda_externa_mdd": "Deuda externa (mdd)", "deuda_ext_share_pct": "Deuda ext. (% acervo)",
     }
+    corte = {
+        "pib_var_aa": "pib", "inflacion_aa": "inflacion", "tasa_real": "tasa",
+        "desocupacion": "empleo", "deuda_pib": "deuda_q", "reservas_mdd": "reservas",
+        "remesas_12m": "remesas", "smg_real_var_12m": "smg", "pib_percapita": "anual",
+        "deuda_externa_mdd": "deuda", "deuda_ext_share_pct": "deuda",
+    }
+    per = f.get("per", {})
     out: dict[str, str] = {}
     for k, v in f.items():
         if k in clave:
-            out[clave[k]] = _fmt(v)
+            etiqueta = clave[k] + (f" · {per[corte[k]]}" if corte[k] in per else "")
+            out[etiqueta] = _fmt(v)
     return out
 
 

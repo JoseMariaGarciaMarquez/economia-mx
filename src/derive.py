@@ -14,6 +14,16 @@ def _a_periodo(idx: pd.PeriodIndex, freq: str) -> pd.PeriodIndex:
     return idx.to_timestamp().to_period(freq)
 
 
+
+def _por_anio(x: pd.Series, how: str, completo: int) -> pd.Series:
+    """Agrega a año SOLO los años completos (4 trimestres o 12 meses con dato).
+
+    Evita que el año en curso (parcial) entre como si fuera un año cerrado.
+    """
+    x = x.dropna()
+    g = x.groupby(_a_periodo(x.index, "Y"))
+    return getattr(g, how)()[g.count() >= completo]
+
 def derive(datos: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     m = datos["monthly"].copy()
     q = datos["quarterly"].copy()
@@ -83,14 +93,21 @@ def derive(datos: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     q["inv_privada_aa"] = _var_aa(q["fbkf_privada"], 4)
     q["inv_publica_aa"] = _var_aa(q["fbkf_publica"], 4)
 
-    # Brecha de producción (desviación % respecto a tendencia central de 12 trimestres)
-    q["brecha"] = (q["pib_real_ds"] / q["pib_real_ds"].rolling(12, center=True).mean() - 1) * 100
+    # Brecha de producción (desviación % respecto a tendencia central de 12 trimestres).
+    # En los extremos la ventana se acorta (min 7 obs.); los últimos 6 trimestres
+    # NO tienen datos futuros para la tendencia => brecha PROVISIONAL (se revisa al llegar datos).
+    pib_ds = q["pib_real_ds"]
+    q["brecha"] = (pib_ds / pib_ds.rolling(12, center=True, min_periods=7).mean() - 1) * 100
+    q["brecha_provisional"] = False
+    ult = pib_ds.dropna().index
+    if len(ult):
+        q.loc[ult[-6:], "brecha_provisional"] = True
 
     # ---------------- Anual ----------------
     # Las series trimestrales de PIB de Banxico vienen expresadas como FLUJOS ANUALIZADOS:
     # el promedio de los 4 trimestres del año equivale al valor anual real.
-    pib_anual = q["pib_real_orig"].groupby(_a_periodo(q.index, "Y")).mean()
-    pib_nom_anual = q["pib_corriente"].groupby(_a_periodo(q.index, "Y")).mean()
+    pib_anual = _por_anio(q["pib_real_orig"], "mean", 4)
+    pib_nom_anual = _por_anio(q["pib_corriente"], "mean", 4).reindex(pib_anual.index)
     d = pd.DataFrame(index=pib_anual.index)
     d["pib_real"] = pib_anual
     d["pib_nominal"] = pib_nom_anual
@@ -98,20 +115,20 @@ def derive(datos: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     d["pib_var"] = _var_aa(pib_anual, 1)
 
     # Deuda neta promedio anual y su relación con PIB nominal
-    deuda_anual = m["deuda_mdp"].groupby(_a_periodo(m["deuda_mdp"].index, "Y")).mean()
+    deuda_anual = _por_anio(m["deuda_mdp"], "mean", 12)
     d["deuda_pib_anual"] = deuda_anual.reindex(d.index) / pib_nom_anual * 100
-    int_anual = m["deuda_interna_mdp"].groupby(_a_periodo(m["deuda_interna_mdp"].index, "Y")).mean()
-    ext_anual = m["deuda_externa_mdp"].groupby(_a_periodo(m["deuda_externa_mdp"].index, "Y")).mean()
+    int_anual = _por_anio(m["deuda_interna_mdp"], "mean", 12)
+    ext_anual = _por_anio(m["deuda_externa_mdp"], "mean", 12)
     d["deuda_interna_pib_anual"] = int_anual.reindex(d.index) / pib_nom_anual * 100
     d["deuda_externa_pib_anual"] = ext_anual.reindex(d.index) / pib_nom_anual * 100
     d["deuda_ext_share_anual"] = ext_anual.reindex(d.index) / deuda_anual.reindex(d.index) * 100
 
-# RFSP anual como % del PIB nominal: el valor de diciembre de cada año = déficit del año
-    rfsp_dic = m["rfsp"].groupby(_a_periodo(m["rfsp"].index, "Y")).last()
+    # RFSP anual como % del PIB nominal: el valor de diciembre de cada año = déficit del año
+    rfsp_dic = _por_anio(m["rfsp"], "last", 12)
     d["rfsp_pib_anual"] = rfsp_dic.reindex(d.index) / pib_nom_anual * 100
 
     # Inflación dic-dic anual
-    inpc_dic = m["inpc"].groupby(_a_periodo(m["inpc"].index, "Y")).last()
+    inpc_dic = _por_anio(m["inpc"], "last", 12)
     d["inflacion_dic"] = _var_aa(inpc_dic, 1)
 
     return {"monthly": m, "quarterly": q, "annual": d, "poblacion": pob}

@@ -57,14 +57,16 @@ def _caja(ax, x, y, w, h, titulo, lineas, color_borde=AZUL, fs=9.2, paso=None):
                 color="#1c2733", va="top", linespacing=1.2)
 
 
-def _kpi(ax, x, y, w, h, label, value, color=AZUL):
+def _kpi(ax, x, y, w, h, label, value, color=AZUL, corte=""):
     box = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.003,rounding_size=0.008",
                          linewidth=1.1, edgecolor="#d9e0e8", facecolor="white")
     ax.add_patch(box)
-    ax.text(x + w / 2, y + h - 0.030, label, fontsize=8.2, ha="center",
+    ax.text(x + w / 2, y + h - 0.010, label, fontsize=8.2, ha="center",
             color=GRIS, va="top", linespacing=1.25)
-    ax.text(x + w / 2, y + h * 0.24, value, fontsize=16, ha="center",
+    ax.text(x + w / 2, y + 0.024, value, fontsize=16, ha="center",
             color=color, fontweight="bold")
+    if corte:
+        ax.text(x + w / 2, y + 0.008, corte, fontsize=7.4, ha="center", color="#9aa8b6")
 
 
 def _fila_charts(fig, ax, yc, cw, imgs):
@@ -85,6 +87,55 @@ def _fila_charts(fig, ax, yc, cw, imgs):
         ax.text(x + cw / 2, yc + ch / 2 + 0.004, tit, fontsize=10.5, ha="center", color=GRIS)
 
 
+def _criterios(f: dict) -> list[str]:
+    """Umbrales que usa analyze.fase_ciclo, con el valor actual: la lectura es auditable."""
+    def ok(c: bool) -> str:
+        return "sí" if c else "no"
+    return [
+        f"Criterios: crecimiento > 1 %: {ok(f['pib_var_aa'] > 1)} ({f['pib_var_aa']:+.1f} %) · "
+        f"brecha > 0.5 %: {ok(f['brecha'] > 0.5)} ({f['brecha']:+.1f} %{', prov.' if f['brecha_prov'] else ''}) · "
+        f"M2 real > 5 %: {ok(f['m2_real_aa'] > 5)} ({f['m2_real_aa']:+.1f} %) · "
+        f"tasa real < 0.5 %: {ok(f['tasa_real'] < 0.5)} ({f['tasa_real']:+.1f} %).",
+        "Boom de crédito = los cuatro en «sí». Con tasa real alta y M2 moderado, "
+        "el crecimiento no se apoya en dinero barato.",
+    ]
+
+
+def _bullets(f: dict) -> list[str]:
+    """Viñetas que se redactan según el dato (no afirmaciones fijas)."""
+    p = f["per"]
+    out = []
+    # Actividad vs bienestar de fondo
+    fondo = ("bienestar estancado" if f["pib_pc_var"] < 0.5 else "bienestar al alza")
+    out.append(f"• Actividad: PIB {f['pib_var_aa']:+.1f}% a/a en {p['pib']}, pero {p['anual']} cerró con "
+               f"PIB {f['pib_var_anual']:+.2f}% y per cápita {f['pib_pc_var']:+.2f}%: {fondo}.")
+    # Precios y postura monetaria
+    rango = "dentro" if 2 <= f["inflacion_aa"] <= 4 else "fuera"
+    postura = ("restrictiva" if f["tasa_real"] > 1.5 else "laxa" if f["tasa_real"] < 0.5 else "neutral")
+    out.append(f"• Precios: inflación {f['inflacion_aa']:.2f}% ({p['inflacion']}), {rango} del rango 2–4% "
+               f"de Banxico; tasa real {f['tasa_real']:+.1f}%: postura {postura}.")
+    # Fiscal e inversión
+    if f["inv_privada_aa"] > 0 and f["inv_publica_aa"] > f["inv_privada_aa"]:
+        inv = (f"la inversión pública (+{f['inv_publica_aa']:.1f}%) crece "
+               f"~{f['inv_publica_aa'] / f['inv_privada_aa']:.1f}x la privada (+{f['inv_privada_aa']:.1f}%)")
+    else:
+        inv = (f"inversión privada {f['inv_privada_aa']:+.1f}% vs pública {f['inv_publica_aa']:+.1f}%")
+    out.append(f"• Fiscal: RFSP {f['rfsp_pib']:.1f}% del PIB ({p['rfsp']}); {inv} ({p['demanda']}).")
+    # Deuda vs crecimiento
+    if f["deuda_real_aa"] > f["pib_var_aa"]:
+        out.append(f"• Deuda real {f['deuda_real_aa']:+.1f}% > PIB real {f['pib_var_aa']:+.1f}%: la razón "
+                   f"deuda/PIB ({f['deuda_pib']:.1f}%) sigue subiendo; sin consolidar, crece la fragilidad.")
+    else:
+        out.append(f"• Deuda real {f['deuda_real_aa']:+.1f}% ≤ PIB real {f['pib_var_aa']:+.1f}%: la razón "
+                   f"deuda/PIB ({f['deuda_pib']:.1f}%) tiende a estabilizarse.")
+    # Externo y laboral
+    holgura = "holgado" if f["meses_reservas"] >= 3 else "ajustado"
+    out.append(f"• Externo {holgura}: reservas {f['meses_reservas']:.1f} meses de importación; remesas 12m "
+               f"{f['remesas_12m'] / 1000:,.1f} mil mdd. Laboral: desocupación {f['desocupacion']:.2f}%, "
+               f"SMG real {f['smg_real_var_12m']:+.1f}%.")
+    return out
+
+
 def main(out: Path) -> None:
     datos = derive.derive(build.load())
     m, q = datos["monthly"], datos["quarterly"]
@@ -99,61 +150,53 @@ def main(out: Path) -> None:
     fig.patch.set_facecolor("#f4f6f8")
 
     # Cabecera
-    ax.add_patch(FancyBboxPatch((0, 0.945), 1.0, 0.055, boxstyle="round,pad=0.0",
+    ax.add_patch(FancyBboxPatch((0, 0.938), 1.0, 0.062, boxstyle="round,pad=0.0",
                                 facecolor=AZUL, edgecolor="none"))
-    ax.text(0.03, 0.970, "Coyuntura de la economía mexicana", color="white",
+    ax.text(0.03, 0.976, "Coyuntura de la economía mexicana", color="white",
             fontsize=23, fontweight="bold", va="center")
-    ax.text(0.03, 0.949, "Panel 1990–hoy · datos públicos: Banxico (SIE) · INEGI · FRED/OECD · Banco Mundial",
+    ax.text(0.03, 0.950, "Panel 1990–hoy · datos públicos: Banxico (SIE) · INEGI · FRED/OECD · Banco Mundial",
             color="#cfe0f2", fontsize=9.5, va="center")
-    ax.text(0.97, 0.958, f"Corte: {ficha['q_ult']} · emisión {date.today():%d/%m/%Y}",
+    ax.text(0.97, 0.966, f"PIB a {ficha['q_ult']} · emisión {date.today():%d/%m/%Y}",
             color="#e8f0fa", fontsize=11, ha="right", va="center")
+    ax.text(0.97, 0.950, "cada indicador lleva su fecha de corte",
+            color="#cfe0f2", fontsize=8.5, ha="right", va="center")
 
     # Indicadores clave
+    per = ficha["per"]
     kpis = [
-        ("Crecimiento real", f"{ficha['pib_var_aa']:.1f}%", AZUL),
-        ("Inflación (a/a)", f"{ficha['inflacion_aa']:.2f}%", AZUL),
-        ("Tasa real", f"+{ficha['tasa_real']:.1f}%", NARANJA),
-        ("Desocupación", f"{ficha['desocupacion']:.2f}%", VERDE),
-        ("Deuda neta / PIB", f"{ficha['deuda_pib']:.1f}%", ROJO),
-        ("RFSP (12m, % PIB)", f"{ficha['rfsp_pib']:.1f}%", ROJO),
-        ("Inversión privada", f"{ficha['inv_privada_aa']:+.1f}%", AZUL),
-        ("Inversión pública", f"{ficha['inv_publica_aa']:+.1f}%", NARANJA),
+        ("Crecimiento real (a/a)", f"{ficha['pib_var_aa']:.1f}%", AZUL, per["pib"]),
+        ("Inflación (a/a)", f"{ficha['inflacion_aa']:.2f}%", AZUL, per["inflacion"]),
+        ("Tasa real", f"{ficha['tasa_real']:+.1f}%", NARANJA, per["tasa"]),
+        ("Desocupación", f"{ficha['desocupacion']:.2f}%", VERDE, per["empleo"]),
+        ("Deuda neta / PIB", f"{ficha['deuda_pib']:.1f}%", ROJO, per["deuda_q"]),
+        ("RFSP (12m, % PIB)", f"{ficha['rfsp_pib']:.1f}%", ROJO, per["rfsp"]),
+        ("Inversión privada (a/a)", f"{ficha['inv_privada_aa']:+.1f}%", AZUL, per["demanda"]),
+        ("Inversión pública (a/a)", f"{ficha['inv_publica_aa']:+.1f}%", NARANJA, per["demanda"]),
     ]
     n = len(kpis)
-    w, gap, x0, h = 0.117, 0.0045, 0.02, 0.08
-    y0 = 0.862
-    for i, (lab, val, col) in enumerate(kpis):
-        _kpi(ax, x0 + i * (w + gap), y0, w, h, lab, val, col)
+    w, gap, x0, h = 0.117, 0.0045, 0.02, 0.074
+    y0 = 0.857
+    for i, (lab, val, col, cor) in enumerate(kpis):
+        _kpi(ax, x0 + i * (w + gap), y0, w, h, lab, val, col, cor)
 
-    # Fila principal de gráficas (banda 0.545–0.855)
-    _fila_charts(fig, ax, yc=0.696, cw=0.31,
+    # Fila principal de gráficas (banda 0.537–0.847)
+    _fila_charts(fig, ax, yc=0.688, cw=0.31,
                  imgs=[("pib_var.png", "Actividad y brecha"),
                        ("deuda.png", "Deuda pública: nivel y externa"),
                        ("fiscal.png", "Balance fiscal e inversión")])
 
-    # Fila de contexto (banda 0.310–0.538) para usar todo el alto del lienzo
-    _fila_charts(fig, ax, yc=0.42, cw=0.22,
+    # Fila de contexto (banda 0.298–0.526)
+    _fila_charts(fig, ax, yc=0.408, cw=0.22,
                  imgs=[("inflacion.png", "Precios e inflación"),
                        ("empleo.png", "Mercado laboral"),
                        ("externo.png", "Sector externo")])
 
-    # Banda inferior: fase del ciclo + lo importante (0.07–0.26)
-    box_y, box_h = 0.07, 0.19
+    # Banda inferior: fase del ciclo + lo importante (0.07–0.275)
+    box_y, box_h = 0.07, 0.205
     _caja(ax, 0.02, box_y, 0.45, box_h, "Fase del ciclo (lectura austriaca-lite)",
-          _env(fase, 0.43), AZUL)
-
-    # Lo importante
-    ratio = ficha['inv_publica_aa'] / ficha['inv_privada_aa'] if ficha['inv_privada_aa'] else 0
-    bullets = [
-        f"• Sin crisis de colapso: inflación {ficha['inflacion_aa']:.1f}% y sector externo holgado.",
-        f"• Estancamiento de fondo: PIB per cápita +{ficha.get('pib_var_anual', 0):.2f}% anual: bienestar casi plano.",
-        f"• La expansión es fiscal: RFSP {ficha['rfsp_pib']:.1f}% del PIB y la inversión pública "
-        f"(+{ficha['inv_publica_aa']:.1f}%) crece ~{ratio:.1f}x la privada (+{ficha['inv_privada_aa']:.1f}%).",
-        f"• Deuda real +{ficha['deuda_real_aa']:.1f}% > PIB real: si no se consolida el gasto, "
-        f"la fragilidad fiscal gesta la próxima crisis.",
-    ]
+          [ln for b in [fase, ""] + _criterios(ficha) for ln in _env(b, 0.43)], AZUL)
     _caja(ax, 0.495, box_y, 0.485, box_h, "Lo importante (con datos del panel)",
-          [ln for b in bullets for ln in _env(b, 0.46)], NARANJA)
+          [ln for b in _bullets(ficha) for ln in _env(b, 0.46)], NARANJA)
 
     # Pie
     ax.text(0.02, 0.028, "Economía-MX · outputs/lamina_coyuntura.png · SIE Banxico (PIB, INPC, SMG, remesas, "
