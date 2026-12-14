@@ -1,0 +1,87 @@
+"""Pipeline end-to-end: descarga → montaje → derivados → diagnóstico → dashboard.
+
+Uso:
+    python main.py            # usa caché de data/raw si existe
+    python main.py --refresh  # re-descarga todas las fuentes
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+
+import analyze
+import build
+import config
+import derive
+import report
+import territorio
+from scripts.download_data import main as download_main
+
+
+def main(refresh: bool = False) -> None:
+    print("1/6  Descarga de fuentes...")
+    download_main(refresh=refresh)
+
+    print("2/6  Montaje de series procesadas...")
+    datos = build.build()
+
+    print("3/6  Cálculo de derivados...")
+    datos = derive.derive(datos)
+
+    print("4/6  Diagnóstico de coyuntura...")
+    ficha = analyze.ficha(datos)
+    fase = analyze.fase_ciclo(ficha)
+    texto = analyze.texto_resumen(ficha, fase)
+    corr = analyze.correlaciones(datos)
+    print(texto)
+    print("Correlaciones (muestra):")
+    print(corr.to_string())
+    config.OUT_SUMMARY.write_text(texto, encoding="utf-8")
+
+    print("5/6  Gráficas...")
+    m, q, a = datos["monthly"], datos["quarterly"], datos["annual"]
+    spec = [
+        (report.grafica_pib_nivel, (q,), "pib_nivel.png", "PIB real"),
+        (report.grafica_pib_var, (q,), "pib_var.png", "Crecimiento y brecha"),
+        (report.grafica_demanda, (q,), "demanda.png", "Demanda por componentes"),
+        (report.grafica_inflacion, (m,), "inflacion.png", "Inflación"),
+        (report.grafica_tasa_real, (m,), "tasa_real.png", "Tasas nominal y real"),
+        (report.grafica_salarios, (m,), "salarios.png", "Salarios reales"),
+        (report.grafica_empleo, (m,), "empleo.png", "Desocupación"),
+        (report.grafica_externo, (m,), "externo.png", "Sector externo"),
+        (report.grafica_reservas, (m,), "reservas.png", "Reservas y cobertura"),
+        (report.grafica_monetario, (m,), "monetario.png", "Ciclo monetario"),
+        (report.grafica_deuda, (m, q), "deuda.png", "Deuda pública"),
+        (report.grafica_fiscal, (m, q), "fiscal.png", "Balance fiscal e inversión"),
+        (report.grafica_percapita, (a,), "percapita.png", "PIB per cápita"),
+    ]
+    charts = []
+    for fn, args, nom, titulo in spec:
+        ruta = config.OUT_CHARTS / nom
+        fn(*args, ruta)
+        charts.append((ruta, titulo))
+        print(f"     {nom}")
+
+    print("6/6  Dashboard HTML...")
+    report.grafica_correlaciones(corr, config.OUT_CHARTS / "correlaciones.png")
+    charts.append((config.OUT_CHARTS / "correlaciones.png", "Correlaciones"))
+
+    print("     territorio.png")
+    geo = territorio.leer()
+    estado = territorio.agregados_estatales(geo)
+    resumen_geo = territorio.resumen_nacional(geo)
+    report.grafica_territorio(estado, config.OUT_CHARTS / "territorio.png")
+    txt_geo = territorio.cruce_coyuntura(resumen_geo, ficha)
+    report.hacer_dashboard(texto, fase, charts, corr, ficha, territorio_txt=txt_geo)
+    print(f"  Dashboard: {config.OUT_REPORT}")
+    print("Pipeline completo.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Coyuntura económica de México")
+    parser.add_argument("--refresh", action="store_true", help="Re-descargar fuentes")
+    main(refresh=parser.parse_args().refresh)

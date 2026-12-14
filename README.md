@@ -1,0 +1,84 @@
+# Economía MX · Coyuntura
+
+Panel reproducible de la coyuntura macroeconómica de México (serie larga 1990–hoy):
+crecimiento, inflación, salarios, empleo, sector externo, finanzas públicas y ciclo
+monetario, con lectura de fase de ciclo (austriaca-lite).
+
+## Ejecutar
+
+```bash
+python main.py            # usa caché de data/raw si existe
+python main.py --refresh  # re-descarga SIE Banxico, FRED y Banco Mundial
+```
+
+Salidas:
+
+- `outputs/resumen_coyuntura.txt` — diagnóstico en texto.
+- `outputs/coyuntura_mex.html` — dashboard con 14 gráficas (abrir en navegador).
+- `outputs/lamina_coyuntura.png` — infografía 16:9 para exponer
+  (`python scripts/make_lamina.py`, reusa las gráficas de main.py).
+- `outputs/charts/*.png` — cada gráfica por separado.
+- `notebooks/analisis_coyuntura.ipynb` — análisis interactivo (`python scripts/make_notebook.py` lo regenera).
+
+## Estructura
+
+```
+economia-mx/
+├── scripts/download_data.py   # descarga SIE Banxico + FRED + WDI
+├── scripts/make_notebook.py   # genera el notebook analítico
+├── scripts/make_lamina.py     # lámina infográfica 16:9 para exponer
+├── src/config.py              # registro de series, recesiones, token
+├── src/banxico.py             # cliente API Rest SIE (batching 20 ids / ventanas 5 años)
+├── src/external.py            # FRED y Banco Mundial
+├── src/build.py               # montaje mensual / trimestral / anual
+├── src/derive.py              # derivados: tasas a/a, reales, deuda/PIB, per cápita
+├── src/analyze.py             # ficha, fase de ciclo, texto, correlaciones
+├── src/report.py              # 14 gráficas + dashboard HTML
+├── src/territorio.py          # geografía de la coyuntura (índice territorial)
+├── data/raw/                  # caché de descargas
+├── data/processed/            # panel procesado + índice territorial
+└── outputs/                   # resultados
+```
+
+## Fuentes y unidades
+
+- **SIE Banxico (token propio)**: PIB (anualizado, MDP · miles de millones de pesos
+  no; las SR vienen en flujos anualizados en millones de pesos), IGAE, consumo e
+  inversión, oferta/demanda, INPC, salarios mínimos y remuneraciones, remesas y
+  balanza mercantil (miles de dólares), TIIE, reservas y agregados monetarios.
+- **FRED**: desocupación nacional (ENOE/OECD, mensual desestacionalizada).
+- **WDI (Banco Mundial)**: población anual (para PIB per cápita).
+
+Deuda neta SPF amplio (`SG193`) y su desglose interno/externo (`SG194/SG195`) en miles
+de millones de pesos; la razón deuda/PIB se calcula contra el PIB nominal anualizado.
+La deuda externa neta se convierte a dólares con el FIX para leer la exposición cambiaria.
+
+## Variables principales (SIE)
+
+PIB real orig `SR17575` · PIB real desest. `SR17622` · PIB corrientes `SR17645` ·
+IGAE orig/desest. `SR17692/93` · consumo privado `SR17444` · inversión fija
+`SR17459` · demanda `SR17492–99, SR17502, SR17494` · INPC `SP1` / subyacente
+`SP74625` · SMG nom/real `SL11298/97` · remuneraciones reales `SL11439` · remesas
+`SE27803` · balanza mercantil desest. `SE36664/72` · FIX `SF43718` · TIIE28
+`SF60648` · reservas `SF43707` · M1/M2/M3 `SF311408/418/433` · deuda `SG193` (neta total) · interna/externa `SG194/195` ·
+RFSP (financ. balance público) `SG589` · FBKF pública/privada `SR17501/500`.
+
+## Notas
+
+- El token vive en `.banxico.token` (gitignored); al refesh también se lee `BANXICO_TOKEN`.
+- Límites SIE: 20 series por consulta, ventanas ≤ 5 años, ~80 consultas/minuto.
+- Recesiones sombreadas: dic-1994–dic-1995, ago-2001–jun-2002, nov-2008–may-2009,
+  feb-2020–jun-2020.
+
+## Geografía de la coyuntura (módulo Territorio)
+
+`src/territorio.py` cruza la ficha macro con el índice de inclusión financiera por
+municipio de `desiertos-bancarios` (`data/processed/territorio_indices.csv`, un corte
+transversal: IIF/IAF/IUF 0–100, `icarencias`, clúster GISTAR). Salidas en el dashboard:
+
+- Resumen nacional: % de municipios con IIF bajo, Gini de inclusión, población en
+  hot-spots.
+- Agregados estatales (`agregados_estatales`): IIF simple y ponderado por población,
+  Gini por estado, municipios en punto caliente.
+- Bloque "Geografía de la coyuntura" en `coyuntura_mex.html` + gráfica
+  `outputs/charts/territorio.png`.
