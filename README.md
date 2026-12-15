@@ -4,6 +4,9 @@ Panel reproducible de la coyuntura macroeconómica de México (serie larga 1990�
 crecimiento, inflación, salarios, empleo, sector externo, finanzas públicas y ciclo
 monetario, con lectura de fase de ciclo (austriaca-lite).
 
+**👉 Ver el monitor: https://josemariagarciamarquez.github.io/economia-mx/** — no requiere instalar
+nada ni tokens; es un solo HTML con los datos ya incluidos (`docs/index.html`).
+
 ## Ejecutar
 
 ```bash
@@ -65,7 +68,9 @@ RFSP (financ. balance público) `SG589` · FBKF pública/privada `SR17501/500`.
 
 ## Notas
 
-- El token vive en `.banxico.token` (gitignored); al refesh también se lee `BANXICO_TOKEN`.
+- Solo para regenerar los datos: tokens propios en `.banxico.token` (SIE Banxico; también lee
+  `BANXICO_TOKEN`) e `.inegi.token` (API INEGI), ambos gitignored. Cada corrida de `main.py` actualiza
+  `docs/index.html`; con commit + push se publica la versión nueva en GitHub Pages.
 - Límites SIE: 20 series por consulta, ventanas ≤ 5 años, ~80 consultas/minuto.
 - Recesiones sombreadas: dic-1994–dic-1995, ago-2001–jun-2002, nov-2008–may-2009,
   feb-2020–jun-2020.

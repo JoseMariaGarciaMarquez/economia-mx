@@ -112,6 +112,13 @@ def construir_web() -> None:
     destino = config.OUT_REPORT.parent / "monitor.html"
     shutil.copy(web / "dist" / "index.html", destino)
     print(f"  Monitor interactivo: {destino}")
+    # Copia pública (GitHub Pages sirve docs/ de main): solo el HTML con los datos ya incrustados,
+    # sin tokens ni datos crudos. Se publica al hacer commit + push de docs/.
+    docs = Path(__file__).resolve().parent / "docs"
+    docs.mkdir(exist_ok=True)
+    shutil.copy(destino, docs / "index.html")
+    (docs / ".nojekyll").touch()
+    print(f"  Copia para GitHub Pages: {docs / 'index.html'}")
 
 
 if __name__ == "__main__":
