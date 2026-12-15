@@ -123,6 +123,30 @@ export default function Grafica({ spec }: { spec: GraficaSpec }) {
       </figcaption>
       <Chart opciones={opciones} />
       {spec.nota && <p className="mt-2 text-xs text-slate-500">{spec.nota}</p>}
+      {spec.contexto && spec.contexto.length > 0 && (
+        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+            Lo que los números no dicen
+          </p>
+          <ul className="mt-1.5 space-y-2.5">
+            {spec.contexto.map((c) => (
+              <li key={c.titulo} className="text-sm">
+                <p className="font-medium text-slate-800">{c.titulo}</p>
+                <p className="mt-0.5 text-slate-600">{c.texto}</p>
+                <p className="mt-1 text-xs text-slate-400">
+                  {c.url ? (
+                    <a href={c.url} target="_blank" rel="noreferrer" className="underline hover:text-slate-600">
+                      {c.fuente}
+                    </a>
+                  ) : (
+                    c.fuente
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </figure>
   )
 }

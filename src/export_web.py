@@ -19,6 +19,7 @@ from typing import Any
 import pandas as pd
 
 import exposicion
+import contexto
 import semaforo
 
 RUTA = Path(__file__).resolve().parent.parent / "web" / "src" / "data.json"
@@ -111,6 +112,9 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
         "deuda_real": _serie(m["deuda_real_aa"], "Deuda neta real (a/a)", "%"),
         # externo
         "reservas": _serie(m["meses_reservas"], "Reservas", "meses de importación"),
+        "reservas_mdd": _serie(m["reservas"] / 1000, "Reserva internacional", "miles de mdd"),
+        "remesas_real_var": _serie(m["remesas_real_var_12m"], "En pesos constantes", "% (12 m vs 12 m)"),
+        "remesas_usd_var": _serie(m["remesas_usd_var_12m"], "En dólares", "% (12 m vs 12 m)"),
         "remesas": _serie(m["remesas"], "Remesas mensuales", "mdd"),
         "balanza": _serie(m["balanza_mdd"], "Balanza de mercancías", "mdd"),
         # bienestar
@@ -179,9 +183,18 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
                referencia=[dict(valor=0, etiqueta="")]),
         ],
         "externo": [
-            _g("Reservas internacionales", ["reservas"], unidad="meses de importación",
-               referencia=[dict(valor=3, etiqueta="Umbral 3 meses")]),
-            _g("Remesas", ["remesas"], tipo="barras", unidad="mdd por mes"),
+            _g("Cobertura de las reservas", ["reservas"], unidad="meses de importación",
+               referencia=[dict(valor=3, etiqueta="alerta"), dict(valor=4, etiqueta="bien")],
+               nota="Reservas / importación mensual promedio de 12 meses. Cae si las reservas bajan o si "
+                    "las importaciones suben."),
+            _g("¿Bajan las reservas?", ["reservas_mdd"], unidad="miles de mdd",
+               nota="En dólares la reserva está en máximos, pero plana desde inicios de 2026."),
+            _g("Remesas: dólares vs poder de compra", ["remesas_usd_var", "remesas_real_var"],
+               unidad="% (12 m vs 12 m previos)", referencia=[dict(valor=-5, etiqueta="vigilar (pesos)")],
+               nota="En dólares apenas crecen; en pesos constantes (lo que compra el hogar receptor) caen "
+                    "por el peso fuerte y la inflación. El agregado no distingue ingreso familiar de dinero "
+                    "ilícito: ver contexto."),
+            _g("Remesas mensuales", ["remesas"], tipo="barras", unidad="mdd por mes"),
             _g("Balanza de mercancías", ["balanza"], tipo="barras", unidad="mdd por mes"),
         ],
         "bienestar": [
@@ -191,6 +204,12 @@ def construir(datos: dict[str, pd.DataFrame], ficha: dict[str, Any],
             _g("PIB per cápita real", ["pib_percapita"], unidad="MXN de 2018 por persona"),
         ],
     }
+
+    for tema, gs in G.items():
+        for g in gs:
+            g["contexto"] = contexto.para(tema, g["titulo"])
+    for h in contexto.huerfanos(G):
+        print(f"  ⚠ contexto sin gráfica (¿se renombró?): {h}")
 
     ts = semaforo.temas(ficha)
     for t in ts:

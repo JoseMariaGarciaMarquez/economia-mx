@@ -32,6 +32,14 @@ export interface GraficaSpec {
   nota: string
   referencia: Referencia[]
   unidad: string
+  contexto?: Contexto[]
+}
+
+export interface Contexto {
+  titulo: string
+  texto: string
+  fuente: string
+  url?: string
 }
 
 export interface Tema {

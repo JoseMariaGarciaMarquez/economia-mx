@@ -1,6 +1,28 @@
 # economía-mx — Notas
 
-## Estado (2026-12-14): datos 2026Q3, correcciones y diseño A — RETOMAR AQUÍ
+## Estado (2026-12-15): criterios severos ("modo Rallo") + contexto cualitativo — RETOMAR AQUÍ
+
+- **Semáforo más severo** (`src/semaforo.py`): crecimiento bien ≥ 2.5 % (alerta < 0.5, pob. ~0.8 %);
+  precios = peor(general, subyacente), vigilar ≤ 1 pp; fiscal RFSP bien ≤ 2 / alerta > 4, deuda
+  alerta ≥ 50 %, + regla r > g (tasa real vs PIB) → vigilar; bienestar per cápita bien ≥ 2 %
+  (alerta < 0.5); veredicto alerta con ≥ 2 alertas, vigilar con 1 alerta o ≥ 2 vigilar.
+  Hoy: ALERTA (fiscal 4.1 % RFSP, per cápita 2025 −0.16 %).
+- **Sector externo:** las reservas NO bajan (256 mil mdd, +1.6 % 12 m, máximos); cae la cobertura
+  porque importaciones +25 % (prom. 12 m). Cobertura ahora = reservas / importación prom. 12 m (antes
+  un solo mes, y mezclaba reserva de dic con importación de oct). Reglas: cobertura ≥ 4 bien, < 3
+  alerta; tendencia −0.5 m/año → vigilar; reservas USD −5/−10 %; remesas en pesos reales ≤ −5 % →
+  vigilar (tope, no se premia que suban). Hoy VIGILAR (3.8 meses, −0.8; remesas −11.3 % reales).
+- **"Lo que los números no dicen"** (a pedido del usuario: DEBAJO DE CADA GRÁFICA, en todos los
+  temas): `src/contexto.py` → `CONTEXTO[tema][título exacto de la gráfica]` = notas con fuente/URL
+  ("lectura del monitor" si es criterio propio). `export_web` lo pega en `graficas[].contexto` y
+  avisa ⚠ si un título ya no existe. NO entra al semáforo; caduca → revisar en cada actualización
+  (`REVISADO`). Temas: Moody's Baa3, Pemex, reforma judicial, IED, IEPS/aranceles, recorte Banxico
+  6.25 %, SMG 2027 +10.5 %, 40 h, plataformas IMSS, pobreza 2024, costo violencia 11 % PIB. Externo: FCL del FMI 24→18 mil mdd (nov-2026), remesas con −2.7 % operaciones y envío
+  promedio 391→411 USD + impuesto 1 %, remesas y crimen (Signos Vitales ~7.5 %, estudio SciELO
+  +23 % vs 8.5 %, Bochil/Culiacán, Reuters sin casos judiciales, réplica IMEF).
+- Pendiente: T-MEC (revisión 2026) sin nota aún; remesas por municipio vs migración (CONAPO IIM) para detectar anomalías.
+
+## Estado (2026-12-14): datos 2026Q3, correcciones y diseño A
 
 - **Territorio con mapa (2026-12-14):** coroplético de los 32 estados (ECharts `map`, zoom con rueda) + toggle Ranking (barra ordenada) + top-3 presión/alivio. Geometría `web/src/mexico.json` (97 KB, versionada) generada por `scripts/geo_estados.py` desde Natural Earth 1:10m (dominio público), `coverage_simplify` 0.02°. Deep link `?canal=remesas#territorio`. Color neutral gris en |impacto| ≤ 0.05.
 

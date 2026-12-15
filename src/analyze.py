@@ -71,6 +71,10 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
     out["inv_publica_share"] = round(_ult(q["inv_publica_share"]), 2)
     out["reservas_mdd"] = round(_ult(m["reservas"]), 0)
     out["meses_reservas"] = round(_ult(m["meses_reservas"]), 2)
+    for c in ["meses_reservas_d12", "reservas_var_12m", "remesas_usd_var_12m", "remesas_real_var_12m"]:
+        out[c] = round(_ult(m[c]), 2)
+    # Reservas frente a la deuda externa neta del sector público (mismo orden de magnitud = poco colchón)
+    out["reservas_vs_deuda_ext"] = round(_ult(m["reservas"]) / _ult(m["deuda_externa_mdd"]), 2)
 
     pib_pc = a["pib_percapita"].dropna()
     out["pib_percapita"] = round(_ult(pib_pc), 0)
@@ -86,6 +90,7 @@ def ficha(datos: dict[str, pd.DataFrame]) -> dict[str, float | str]:
         "m2": _per(m["m2_real_aa"]), "empleo": _per(m["td_inegi"]),
         "smg": _per(m["smg_real"]), "remuneracion": _per(m["remuneracion_real"]),
         "remesas": _per(m["remesas"]), "reservas": _per(m["reservas"]),
+        "cobertura": _per(m["meses_reservas"]),
         "deuda": _per(m["deuda_externa_mdd"]), "deuda_q": _per(q["deuda_pib"]),
         "rfsp": _per(q["rfsp_pib"]), "anual": _per(a["pib_percapita"]),
     }

@@ -40,7 +40,17 @@ def derive(datos: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     m["exportaciones_mdd"] = m["exportaciones_m"] / 1_000
     m["importaciones_mdd"] = m["importaciones_m"] / 1_000
     m["balanza_mdd"] = (m["exportaciones_m"] - m["importaciones_m"]) / 1_000
-    m["meses_reservas"] = m["reservas"] / m["importaciones_mdd"]
+    # Cobertura: reservas / importación mensual promedio de 12 meses (un solo mes es muy ruidoso).
+    # Solo donde hay importaciones: no se mezcla la reserva de dic con importaciones de oct.
+    m["meses_reservas"] = m["reservas"] / m["importaciones_mdd"].rolling(12).mean()
+    m["meses_reservas_d12"] = m["meses_reservas"] - m["meses_reservas"].shift(12)
+    m["reservas_var_12m"] = m["reservas"].pct_change(12, fill_method=None) * 100
+    # Remesas: lo que importa al hogar receptor es su poder de compra en pesos, no los dólares.
+    m["remesas_12m"] = m["remesas"].rolling(12).sum()
+    m["remesas_usd_var_12m"] = m["remesas_12m"].pct_change(12, fill_method=None) * 100
+    m["remesas_real"] = m["remesas_mdp"] / m["inpc"] * 100
+    m["remesas_real_var_12m"] = (m["remesas_real"].rolling(12).sum()
+                                 .pct_change(12, fill_method=None) * 100)
 
     # Deuda neta del SPF pasa a millones de pesos (la serie viene en miles de MDP)
     m["deuda_mdp"] = m["deuda_spf"] * 1_000
