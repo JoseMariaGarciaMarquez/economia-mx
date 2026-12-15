@@ -2,6 +2,10 @@
 
 ## Estado (2026-12-15): criterios severos ("modo Rallo") + contexto cualitativo — RETOMAR AQUÍ
 
+- **Público (2026-12-15):** repo https://github.com/JoseMariaGarciaMarquez/economia-mx (público, rama
+  `main`) y sitio https://josemariagarciamarquez.github.io/economia-mx/ (GitHub Pages desde `docs/`).
+  `main.py` copia `outputs/monitor.html` → `docs/index.html`; para actualizar el sitio: correr
+  `python main.py --refresh`, commit de `docs/` y push. Tokens/datos crudos NUNCA van al repo (gitignored).
 - **Semáforo más severo** (`src/semaforo.py`): crecimiento bien ≥ 2.5 % (alerta < 0.5, pob. ~0.8 %);
   precios = peor(general, subyacente), vigilar ≤ 1 pp; fiscal RFSP bien ≤ 2 / alerta > 4, deuda
   alerta ≥ 50 %, + regla r > g (tasa real vs PIB) → vigilar; bienestar per cápita bien ≥ 2 %
