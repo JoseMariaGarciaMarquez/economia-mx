@@ -24,7 +24,17 @@
   6.25 %, SMG 2027 +10.5 %, 40 h, plataformas IMSS, pobreza 2024, costo violencia 11 % PIB. Externo: FCL del FMI 24→18 mil mdd (nov-2026), remesas con −2.7 % operaciones y envío
   promedio 391→411 USD + impuesto 1 %, remesas y crimen (Signos Vitales ~7.5 %, estudio SciELO
   +23 % vs 8.5 %, Bochil/Culiacán, Reuters sin casos judiciales, réplica IMEF).
-- Pendiente: T-MEC (revisión 2026) sin nota aún; remesas por municipio vs migración (CONAPO IIM) para detectar anomalías.
+- **Criterio del usuario (mantener):** juzgar con severidad "a lo Rallo" (no premiar lo que solo
+  parece bueno: remesas, IED, empleo formal por decreto) y "la economía no son solo números":
+  todo dato acompañado de contexto institucional con fuente. Nunca cifras sin fuente; verificar
+  contra los datos propios antes de afirmar (p. ej. inflación dic-2020 = 3.15 %, no "sin meta").
+- **Ojo:** NOTES.md está en el repo PÚBLICO — no escribir aquí nada privado.
+- **Próximo:** (1) nota de contexto sobre la revisión del T-MEC 2026; (2) remesas por municipio vs
+  intensidad migratoria (CONAPO) para detectar anomalías (Cueva); (3) remesas por entidad (SIE) para
+  reemplazar el proxy de carencias del diseño A; (4) empleo ampliado (falta id INEGI de PNEA
+  disponible); (5) revisar/actualizar `src/contexto.py` en cada refresh de datos.
+- Idea suelta descartada por ahora: agrandar encabezados de las gráficas (texto-sm, igual que las
+  notas); el usuario lo pidió por error en esta sesión, no aplicar sin confirmar.
 
 ## Estado (2026-12-14): datos 2026Q3, correcciones y diseño A
 
