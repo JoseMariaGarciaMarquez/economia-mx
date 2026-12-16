@@ -7,6 +7,9 @@ monetario, con lectura de fase de ciclo (austriaca-lite).
 **👉 Ver el monitor: https://josemariagarciamarquez.github.io/economia-mx/** — no requiere instalar
 nada ni tokens; es un solo HTML con los datos ya incluidos (`docs/index.html`).
 
+Especificación completa (criterios, reglas del semáforo, fuentes, calendario y procedimiento de
+actualización mensual): **[ESPECIFICACION.md](ESPECIFICACION.md)**.
+
 ## Ejecutar
 
 ```bash

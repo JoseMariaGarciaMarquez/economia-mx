@@ -24,6 +24,9 @@
   6.25 %, SMG 2027 +10.5 %, 40 h, plataformas IMSS, pobreza 2024, costo violencia 11 % PIB. Externo: FCL del FMI 24→18 mil mdd (nov-2026), remesas con −2.7 % operaciones y envío
   promedio 391→411 USD + impuesto 1 %, remesas y crimen (Signos Vitales ~7.5 %, estudio SciELO
   +23 % vs 8.5 %, Bochil/Culiacán, Reuters sin casos judiciales, réplica IMEF).
+- **Especificación:** `ESPECIFICACION.md` (criterios, reglas, fuentes, calendario, checklist de
+  actualización). Actualización **mensual a fin de mes** (día 28–2); Cueva no repite mensual →
+  al cerrar cada mes, crear la tarea del siguiente (ya creadas: dic-2026 y ene-2027 + PIB 4T26).
 - **Criterio del usuario (mantener):** juzgar con severidad "a lo Rallo" (no premiar lo que solo
   parece bueno: remesas, IED, empleo formal por decreto) y "la economía no son solo números":
   todo dato acompañado de contexto institucional con fuente. Nunca cifras sin fuente; verificar
