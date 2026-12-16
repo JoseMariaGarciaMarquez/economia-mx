@@ -27,6 +27,9 @@
 - **Especificación:** `ESPECIFICACION.md` (criterios, reglas, fuentes, calendario, checklist de
   actualización). Actualización **mensual a fin de mes** (día 28–2); Cueva no repite mensual →
   al cerrar cada mes, crear la tarea del siguiente (ya creadas: dic-2026 y ene-2027 + PIB 4T26).
+- **Consumidor: elpunto** (`~/Documentos/proyectos/elpunto`, newsletter semanal) usa estos datos
+  y análisis; refresca los viernes. Cambios de definición/reglas → avisar en su NOTES.md
+  (hecho 2026-12-15: cobertura de reservas y semáforo severo).
 - **Criterio del usuario (mantener):** juzgar con severidad "a lo Rallo" (no premiar lo que solo
   parece bueno: remesas, IED, empleo formal por decreto) y "la economía no son solo números":
   todo dato acompañado de contexto institucional con fuente. Nunca cifras sin fuente; verificar

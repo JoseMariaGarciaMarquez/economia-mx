@@ -19,6 +19,10 @@ resultados; no necesita tokens, Python ni los datos crudos.
 
 No es consejo de inversión ni pronóstico: describe el último dato disponible de cada fuente.
 
+**Otros usos de los datos:** el newsletter *El Punto* (proyecto aparte) toma de aquí las cifras y
+el análisis de su sección económica semanal. Por eso un cambio de definición o de regla debe
+anotarse en `NOTES.md` con fecha: las cifras ya publicadas allá dejan de ser comparables.
+
 ## 2. Principios editoriales
 
 1. **Severidad.** Se juzga como lo haría un economista exigente (referencia: Juan Ramón Rallo):
