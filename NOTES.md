@@ -33,8 +33,6 @@
   intensidad migratoria (CONAPO) para detectar anomalías (Cueva); (3) remesas por entidad (SIE) para
   reemplazar el proxy de carencias del diseño A; (4) empleo ampliado (falta id INEGI de PNEA
   disponible); (5) revisar/actualizar `src/contexto.py` en cada refresh de datos.
-- Idea suelta descartada por ahora: agrandar encabezados de las gráficas (texto-sm, igual que las
-  notas); el usuario lo pidió por error en esta sesión, no aplicar sin confirmar.
 
 ## Estado (2026-12-14): datos 2026Q3, correcciones y diseño A
 
